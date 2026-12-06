@@ -2721,13 +2721,16 @@ function seedHash(text){
   return h >>> 0;
 }
 // 使った回数がいちばん少ないものを選ぶ。同じ回数なら seed で決める（毎回ちがう並びになる）。
-function pickBalanced(levels, idOf, used, seed, avoid = []){
+// weightOf があるときは「使った回数÷重み」の少ないものを選ぶ（重み2なら、ほかの2倍の回数まで選ばれる）。
+// 重みは LEARN の下限〜上限の範囲だけなので、どの項目も選ばれなくなることはない。
+function pickBalanced(levels, idOf, used, seed, avoid = [], weightOf = null){
   const count = new Map();
   used.forEach(x => count.set(x, (count.get(x) || 0) + 1));
   const pool = levels.filter(l => !avoid.includes(idOf(l)));
   return (pool.length ? pool : levels)
-    .map(l => ({ l, n:count.get(idOf(l)) || 0, h:seedHash(seed+'|'+idOf(l)) }))
-    .sort((a,b) => a.n-b.n || a.h-b.h)[0].l;
+    .map(l => { const w = weightOf ? weightOf(idOf(l)) : 1;
+      return { l, e:((count.get(idOf(l)) || 0) + 1) / w, w, h:seedHash(seed+'|'+idOf(l)) }; })
+    .sort((a,b) => a.e-b.e || b.w-a.w || a.h-b.h)[0].l;
 }
 /* これまでに使った型（古い順）。型番を記録した動画と、この端末で生成した案を合わせる。
    型番のない昔の動画は数えない（うつ・不眠・孤独を何十本も作っているので、数えるとその3つが長いあいだ選ばれなくなる）。 */
@@ -2750,22 +2753,88 @@ function patternRows(history){
 }
 /* 今回の型を決める。fixed に入っている項目は、そのまま使う（再検証で参考回にそろえるとき）。
    avoid に入っている名前は選ばない（再検証で「冒頭の掴み」「締め」だけを変えるとき）。 */
-function choosePattern(history, { photo = true, fixed = {}, avoid = {} } = {}){
+function choosePattern(history, { photo = true, fixed = {}, avoid = {}, learned = patternLearning() } = {}){
   const rows = patternRows(history), seed = 'n'+rows.length;
   const col = key => rows.map(r => r[key]).filter(x => x != null);
+  const w = key => learned.active ? (id => learned.weight(key, id)) : null;
   const theme = TOPIC_THEMES.find(t => t.theme === fixed.theme)
-    || pickBalanced(TOPIC_THEMES, t => t.theme, col('theme'), seed+'theme', col('theme').slice(-2));
+    || pickBalanced(TOPIC_THEMES, t => t.theme, col('theme'), seed+'theme', col('theme').slice(-2), w('theme'));
   const topic = pickBalanced(TOPICS.filter(t => t.theme === theme.theme), t => t.id, col('topic'), seed+'topic');
-  const angle = fixed.angle || pickBalanced(ANGLES, a => a.id, col('angle'), seed+'angle', col('angle').slice(-1));
-  const narr = fixed.narr || pickBalanced(NARRATIVES, n => n.id, col('narr'), seed+'narr', col('narr').slice(-1));
-  const hook = fixed.hook || pickBalanced(HOOK_TYPES, h => h.name, col('hook'), seed+'hook', [...col('hook').slice(-1), avoid.hook].filter(Boolean));
-  const ending = fixed.ending || pickBalanced(ENDINGS, e => e.name, col('ending'), seed+'ending', [...col('ending').slice(-1), avoid.ending].filter(Boolean));
+  const angle = fixed.angle || pickBalanced(ANGLES, a => a.id, col('angle'), seed+'angle', col('angle').slice(-1), w('angle'));
+  const narr = fixed.narr || pickBalanced(NARRATIVES, n => n.id, col('narr'), seed+'narr', col('narr').slice(-1), w('narr'));
+  const hook = fixed.hook || pickBalanced(HOOK_TYPES, h => h.name, col('hook'), seed+'hook', [...col('hook').slice(-1), avoid.hook].filter(Boolean), w('hook'));
+  const ending = fixed.ending || pickBalanced(ENDINGS, e => e.name, col('ending'), seed+'ending', [...col('ending').slice(-1), avoid.ending].filter(Boolean), w('ending'));
   // 体のことを言う一言の型（body）は、人が写らない「物と光だけ」と組み合わせない（一言を画にできないため）。
-  const subj = !photo ? SUBJECTS[0] : fixed.subj || pickBalanced(SUBJECTS, s => s.id, col('subj'), seed+'subj', hook.body ? [SUBJECTS[0].id] : []);
+  const subj = !photo ? SUBJECTS[0] : fixed.subj || pickBalanced(SUBJECTS, s => s.id, col('subj'), seed+'subj', hook.body ? [SUBJECTS[0].id] : [], w('subj'));
   return { code:patternCode(topic, angle, narr, subj), topic, angle, narr, subj, hook, ending,
-    tried:rows.length, topicsUsed:new Set(col('topic')).size };
+    tried:rows.length, topicsUsed:new Set(col('topic')).size, learned };
 }
 const PATTERN_COUNT = TOPICS.length * ANGLES.length * HOOK_TYPES.length * NARRATIVES.length * ENDINGS.length;
+
+/* ========================= 過去の実績から学ぶ（2026-12-06〜） =========================
+   実写の回が1,000〜2,000回に届くようになり、型番つきの回の実績がたまってきた。
+   そこで、型番つきの回の再生数から「項目（テーマ・切り口・展開・一言の型・締め・写るもの）ごとの手応え」を出し、
+   選ぶ回数の配分にだけ反映する。伸びた項目は最大2倍まで多めに、伸びなかった項目は半分まで少なめに選ぶ。
+   どの項目もゼロにはしない（以前、伸びたテーマだけを選び続けて、3つのテーマのくり返しになったため）。
+   - 使う回：型番があり、投稿から2日以降の計測がある、直近 days 日の回。再生数は 0〜maxViews の整数だけ（DBの値も確かめる）。
+   - 1本の点数：log((再生+smooth) ÷ (型番つきの回の中央値+smooth))。外れ値1本に引っぱられないよう ±clip で止める。
+   - 項目の手応え：点数の合計 ÷ (本数＋prior)。本数が少ないうちは 0（ふつう）に寄せる。重み＝exp(手応え) を下限〜上限で止める。
+   - minVideos 本たまるまでは学習を使わず、これまでどおり「使った回数の少ないものから」選ぶ。
+   これは相関で、因果ではない（時期・撮り方・題材が同時に変わっている）。指示文にも仮説として書く。 */
+const LEARN = { days:120, minVideos:6, prior:3, clip:1.5, smooth:50, minWeight:0.5, maxWeight:2, maxViews:1e9, top:3 };
+const LEARN_AXES = [
+  { key:'theme',  name:'テーマ',       of: (p, v) => p.topic.theme,                                        label: id => id },
+  { key:'angle',  name:'切り口',       of: (p, v) => p.angle.id,                                           label: id => ANGLES.find(a => a.id === id)?.name },
+  { key:'narr',   name:'展開の型',     of: (p, v) => p.narr.id,                                            label: id => NARRATIVES.find(n => n.id === id)?.name },
+  { key:'hook',   name:'最初の一言の型', of: (p, v) => HOOK_TYPES.find(h => h.name === v.hook_type)?.name, label: id => id },
+  { key:'ending', name:'締めの型',     of: (p, v) => ENDINGS.find(e => e.name === v.cta_type)?.name,      label: id => id },
+  { key:'subj',   name:'写るもの',     of: (p, v) => p.subj.id,                                            label: id => SUBJECTS.find(s => s.id === id)?.name },
+];
+const validViews = x => Number.isSafeInteger(x) && x >= 0 && x <= LEARN.maxViews;
+function learnedVideos(){
+  return allStats().list.filter(s => {
+    const posted = +new Date(s.postedAt);
+    return patternOf(s.v) && validViews(s.views) && hasMatureMeasurement(s)
+      && Number.isFinite(posted) && posted <= Date.now() && Date.now()-posted <= LEARN.days*864e5;
+  }).map(s => ({ s, p:patternOf(s.v) }));
+}
+function patternLearning(){
+  const rows = learnedVideos();
+  const off = { active:false, n:rows.length, weight:() => 1, axes:[], best:[] };
+  if (rows.length < LEARN.minVideos) return off;
+  const ref = median(rows.map(r => r.s.views));
+  const clip = x => Math.max(-LEARN.clip, Math.min(LEARN.clip, x));
+  rows.forEach(r => { r.score = clip(Math.log((r.s.views + LEARN.smooth) / (ref + LEARN.smooth))); });
+  const table = {};
+  const axes = LEARN_AXES.map(a => {
+    const by = new Map();
+    rows.forEach(r => { const id = a.of(r.p, r.s.v); if (id == null) return;
+      const x = by.get(id) || { id, n:0, sum:0, views:[] }; x.n++; x.sum += r.score; x.views.push(r.s.views); by.set(id, x); });
+    const levels = [...by.values()].map(x => {
+      const lift = x.sum / (x.n + LEARN.prior);
+      return { id:x.id, label:a.label(x.id) ?? String(x.id), n:x.n, med:median(x.views), lift,
+        weight:Math.max(LEARN.minWeight, Math.min(LEARN.maxWeight, Math.exp(lift))) };
+    }).sort((p,q) => q.weight-p.weight || q.n-p.n || String(p.label).localeCompare(String(q.label)));
+    table[a.key] = new Map(levels.map(l => [l.id, l.weight]));
+    return { key:a.key, name:a.name, levels };
+  });
+  const best = rows.slice().sort((a,b) => b.s.views-a.s.views || String(a.s.v.slug).localeCompare(String(b.s.v.slug))).slice(0, LEARN.top);
+  return { active:true, n:rows.length, ref, axes, best, weight:(key, id) => table[key]?.get(id) ?? 1 };
+}
+// 指示文と画面に出す、学習の要約（強い・弱い項目だけ。本数が2本未満の項目は出さない）。
+function learningLines(learned){
+  if (!learned?.active) return [];
+  const pick = levels => levels.filter(l => l.n >= 2);
+  const fmt = l => `${l.label}（${l.n}本・中央${num(Math.round(l.med))}回・×${dec(l.weight)}）`;
+  const L = [`- 型番つきで投稿から2日以降の記録がある直近${LEARN.days}日の${learned.n}本（再生の中央値${num(Math.round(learned.ref))}回）から、項目ごとの手応えを出しました。`
+    + `伸びた項目は最大${LEARN.maxWeight}倍まで多めに、伸びなかった項目は${LEARN.minWeight}倍まで少なめに選びます（どの項目も選ばれなくなることはありません）。`];
+  learned.axes.forEach(a => {
+    const lv = pick(a.levels);
+    const up = lv.filter(l => l.weight > 1.05).slice(0,2), down = lv.filter(l => l.weight < 0.95).slice(-2).reverse();
+    if (up.length || down.length) L.push(`  ${a.name}：` + [up.length ? '伸びた＝'+up.map(fmt).join('、') : '', down.length ? '伸びなかった＝'+down.map(fmt).join('、') : ''].filter(Boolean).join('／'));
+  });
+  return L;
+}
 /* テーマ別の実績（参考として指示文に出す）。投稿から2日以降の記録がある直近120日の回で、2本以上あるテーマ。
    次のテーマは、これでは決めない（伸びたテーマだけを選び続けて、3つのテーマのくり返しになったため）。 */
 function themeRanking(published){
@@ -2890,7 +2959,10 @@ function stylePlan(mode, setting = 'photo'){
     pattern, hook:pattern.hook, theme:pattern.topic.theme, themes, themeFixed:false,
     reason:mode === 'refine'
       ? '今は比較条件を満たす再検証候補がないため、次の型で作ります。記録不足を失敗とは決めつけません。'
-      : '題材・切り口・最初の一言の型・展開・締め・'+(photo ? '撮り方・写るもの' : '画風')+'を、毎回ちがう組み合わせにします。まだ使った回数の少ないものから選び、好調だった過去の型にも自動では戻りません。',
+      : '題材・切り口・最初の一言の型・展開・締め・'+(photo ? '撮り方・写るもの' : '画風')+'を、毎回ちがう組み合わせにします。'
+        + (pattern.learned?.active
+          ? `型番つきの${pattern.learned.n}本の再生数から、伸びた項目を多めに（最大${LEARN.maxWeight}倍）、伸びなかった項目を少なめに（${LEARN.minWeight}倍まで）選びます。同じ型そのものには戻らず、題材は使った回数の少ないものから選びます。`
+          : `まだ使った回数の少ないものから選び、好調だった過去の型にも自動では戻りません（型番つきで2日以降の記録がある回が${LEARN.minVideos}本たまると、実績を選び方に反映します）。`),
   };
 }
 const patternBrief = p => `題材：${p.topic.seed}（テーマ：${p.topic.theme}・場面：${p.topic.area}）／切り口：${p.angle.name}／最初の一言の型：${p.hook.name}／展開：${p.narr.name}／締め：${p.ending.name}／写るもの：${p.subj.name}`;
@@ -2910,6 +2982,7 @@ function renderTestPlan(plan = experimentPlan()){
     <p class="text-xs mt-2">${plan.mode === 'explore'
       ? `型は、題材${TOPICS.length}個 × 切り口${ANGLES.length} × 一言の型${HOOK_TYPES.length} × 展開${NARRATIVES.length} × 締め${ENDINGS.length}（${num(PATTERN_COUNT)}通り）に、撮り方${PHOTO_RECIPES.length}種と写るもの${SUBJECTS.length}種を掛け合わせます。これまでに型を決めた回は${num(p.tried)}本（使った題材 ${p.topicsUsed}/${TOPICS.length}）。どの項目が効いたかは、下の「何が効いているか」で項目ごとに比べます。`
       : `今回は「${esc(plan.axis)}」だけを変え、ほかは参考にした回にそろえます。2本続けたら別の型に戻ります。`}</p>
+    ${p.learned?.active ? `<p class="text-xs mt-2"><b>過去の実績から</b>：${esc(learningLines(p.learned).map(x => x.trim()).join(' '))}</p>` : ''}
     <p class="text-xs mt-2" id="wall-focus"><b>1,000回の先へ・今回の重点</b>：${esc(wallFocusNote())}</p>
     <p class="text-xs mt-2">制作後は、返ってきた<b>記録用の1行</b>を「動画」タブの「記録用の1行から入力する」に貼ると、型番・テーマ・冒頭の掴み・形式・締めがまとめて入ります。生成の履歴と投稿の実績は別です。生成だけでは下の投稿本数や成績には数えません。</p>
   </div>`;
@@ -3918,6 +3991,14 @@ function buildPrompt(plan = experimentPlan()){
   L.push('- 本数が少なく、テーマもちがうので、まだ仮説です：①実写で、当事者の体の一部が0.0秒から写っていて、題名と1枚目がその体の行動を言い切っている回は、最初の1,000回前後まで届く ②物と光だけの回は、物がその行動の場面そのもの（選べないケーキ）なら届き、体の状態を言うのに物しか写らない回（「肩が下がらない」に座布団）は届かなかった。一言の型「からだの感覚」と、人が写らない「物と光だけ」の組み合わせは選びません。');
   L.push(`- そこで今回からは、題材・切り口・最初の一言の型・展開・締め・${photo ? '撮り方・写るもの' : '画風'}を、毎回ちがう組み合わせ（型）にします。1本ごとに型番を記録し、本数がたまったら、どの題材・どの型が伸びたかを項目ごとに比べます。`);
   L.push('- 型は検証のためのものです。指定された型を、別のものに取り替えないでください。型どうしが噛み合いにくいときも、型は変えず、題材の中で場面を選び直して合わせます。');
+  if (p.learned?.active) {
+    L.push('');
+    L.push('## 過去の実績から学んだこと（自動の集計）');
+    L.push(...learningLines(p.learned));
+    L.push('- 型番つきで再生が多かった回（同じ行動・同じ物・同じ言い回しは使わず、1枚目の一言の具体さ・一言と画の一致・展開の運び方を参考にします）：');
+    p.learned.best.forEach(({s, p:bp}) => L.push(`  「${stripTags(s.v.title) || s.v.slug}」${num(s.views)}回／型番 ${bp.code}（テーマ：${bp.topic.theme}・切り口：${bp.angle.name}・一言の型：${s.v.hook_type || '未記録'}・展開：${bp.narr.name}・締め：${s.v.cta_type || '未記録'}・写るもの：${bp.subj.name}）`));
+    L.push('- これは時期・撮り方・題材が同時に変わっている中での相関で、原因の証明ではありません（仮説）。上の「今回の型」は、この集計を反映して選んだものです。');
+  }
   L.push('- 「1000回を超えたら成功」という絶対基準は使いません。同じ投稿後日数の自分の他の動画と比べ、視聴や登録も確認します。');
   L.push('');
   L.push(...wallPromptLines(photo));
@@ -3937,7 +4018,9 @@ function buildPrompt(plan = experimentPlan()){
   L.push('## いちばん大事なこと：最初の一言（0〜3秒）');
   L.push('見る人は最初の1〜2秒で、指を止めるか流すかを決めます。0.0秒から画面にある1枚目の一言で、続きを見たくさせてください。');
   const themeLine = plan.themeFixed ? '参考にする回と同じテーマです。'
-    : 'テーマは20個を順にまわし、直前の2本と同じテーマは続けません（同じテーマが続くと落ちました。2026-09-10の実測）。';
+    : p.learned?.active
+      ? 'テーマは20個すべてを使い、型番つきの回で伸びたテーマを少し多めにまわします。直前の2本と同じテーマは続けません（同じテーマが続くと落ちました。2026-09-10の実測）。'
+      : 'テーマは20個を順にまわし、直前の2本と同じテーマは続けません（同じテーマが続くと落ちました。2026-09-10の実測）。';
   L.push(`- 今回のテーマ：${theme}。${themeLine}`);
   if (plan.themes?.length) L.push(`- 参考（直近120日のテーマ別の再生の中央値。次のテーマは、これでは決めません）：${plan.themes.map(t => `${t.theme} ${num(Math.round(t.med))}回（${t.n}本）`).join('／')}`);
   L.push(`- 今回の一言の型：${hook.name}。${hook.how}。例（このチャンネルの過去の題名。同じ言葉は使わない）：${hook.ex.map(x => '「'+x+'」').join(' ')}`);
