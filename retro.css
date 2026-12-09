@@ -2216,3 +2216,19 @@ a {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* ひと息：既存のホームや相談機能には影響させない。 */
+.hitoiki-teaser {
+  margin: 0 16px 20px;
+  padding: 16px;
+  border: 1px solid #597d82;
+  background: #122b3b;
+  color: var(--sumi);
+  line-height: 1.85;
+}
+.hitoiki-teaser .hitoiki-kicker { color: var(--asagi); font-size: .8rem; }
+.hitoiki-teaser h3 { font-size: 1.1rem; color: var(--gold); margin: 4px 0 6px; }
+.hitoiki-teaser p { font-size: .9rem; }
+.hitoiki-teaser .retro-button { margin-top: 12px; max-width: 100%; }
+.hitoiki-teaser a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
