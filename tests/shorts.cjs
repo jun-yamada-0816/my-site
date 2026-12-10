@@ -316,8 +316,8 @@ test('new prompt picks a new pattern and visual style each time, keeps deliverab
     // The first line is still the priority: a relatable action with a hook, not a description of scenery.
     assert.match(first,/## いちばん大事なこと：最初の一言（0〜3秒）/);
     assert.ok(first.includes(`今回のテーマ：${one.theme}。`));assert.ok(first.includes(`今回の一言の型：${one.hook}。`));
-    assert.match(first,/景色や物のきれいさの描写だけ/);assert.match(first,/5点で採点/);
-    assert.match(first,/ここ1か月でくり返した物（カーテン・枕・時計/);
+    assert.match(first,/景色や物のきれいさの描写だけ/);assert.match(first,/6点で採点/);
+    assert.match(first,/10月にくり返した物（カーテン・枕・時計/);
     assert.match(first,/## 構成（今回の展開と締め）/);assert.ok(first.includes(`締めの型「${one.ending}」`));
     assert.match(first,/窓と灯り：3本・再生の中央値500回/);
     assert.match(first,/過去の題名（新しい順・3本）/);
@@ -915,7 +915,7 @@ test('by default the next video is built from photoreal ChatGPT material: two st
     assert.deepEqual(bySubject.map(x=>!!x.body),[false,true,true,true]);
     for(const x of bySubject){
       assert.equal(/今回は人が写りません/.test(x.text),!x.body,'S'+x.id);
-      assert.equal(/1コマ目から、(手|後ろ姿（頭や肩）|足)が画面に入っているようにしてください/.test(x.text),!!x.body,'S'+x.id);
+      assert.equal(/1コマ目から、(手|後ろ姿（姿勢で行動が分かる大きさ）|足)が画面に入っているようにしてください/.test(x.text),!!x.body,'S'+x.id);
       assert.equal(x.text.split('```').length,3,'S'+x.id);
     }
     assert.match(await a.page.locator('#prompt-msg').textContent(),/作り方：ChatGPTの実写の画像とGIF/);
@@ -1015,8 +1015,8 @@ test('the photoreal comparison uses age-matched medians per method, waits for th
     assert.equal(c.photo.summary.n,3);assert.equal(c.photo.summary.stayed,70);assert.equal(c.code.videos,3);
     assert.match(c.text,/実写の回のほうが、視聴を継続が20.0ポイント高い/);
     const html=await a.page.locator('#gif-comparison').textContent();
-    assert.match(html,/\+20.0ポイント/);assert.match(html,/スワイプして次へ：実写の回30.0%／コードだけの回50.0%/);
-    assert.match(html,/同条件の計測行なし：実写の回1本／コードだけの回0本/);assert.match(html,/冒頭だけGIFの回/);assert.match(html,/30.0%（1本）/);
+    assert.match(html,/\+20.0ポイント/);assert.match(html,/スワイプして次へ：実写（ChatGPT）30.0%／実写（Gemini）—／コードだけの回50.0%/);
+    assert.match(html,/同条件の計測行なし：実写（ChatGPT）1本／実写（Gemini）0本／コードだけの回0本/);assert.match(html,/冒頭だけGIFの回/);assert.match(html,/30.0%（1本）/);
     const prompt=await a.page.evaluate(()=>buildPrompt().text);
     assert.match(prompt,/実写の回とコードだけの回の比較（.*実写の回（.*） 視聴を継続 70.0%（3本）/);assert.match(prompt,/20.0ポイント高い/);
     for(const m of db.sv_metrics) if(m.stayed_pct===70) m.stayed_pct=40;
@@ -1201,4 +1201,172 @@ test('past 1,000 views: the prompt puts its weight where the Studio numbers of t
       assert.deepEqual(a.errors,[]);
     }finally{await a.context.close();}
   }
+});
+
+const geminiNote = '【制作手法:Gemini 実写】\n素材:GIF2・写真2';
+test('Gemini (Nano Banana) is a third choice: three paste-ready requests, one-by-one hand-over, loop and keyframe handling, and its own method tag',async()=>{
+  const db=baselineFixture(),a=await open(db,{'sv-opening-v2':'gemini'});
+  try {
+    await a.tab('advice');
+    assert.deepEqual(await a.page.locator('#prompt-opening option').evaluateAll(o=>o.map(x=>x.value)),['photo','gemini','code']);
+    assert.equal(await a.page.locator('#prompt-opening').inputValue(),'gemini');
+    await a.page.locator('#prompt-build').click();
+    await a.page.waitForFunction(()=>!document.querySelector('#prompt-build').disabled);
+    const p=await a.page.locator('#prompt-out').inputValue();
+    const one=await a.page.evaluate(()=>readPromptHistory().recent.at(-1));
+    // Same pattern, shooting style, first line and tracking as a ChatGPT round; only the material chapters change.
+    assert.match(p,/形式: 写真1｜窓辺の自然光/);assert.ok(p.includes(`## 今回の型（型番 ${one.code}）`));
+    assert.ok(p.includes('https://hoshinoumi.org/?utm_source=youtube&utm_medium=short&utm_content=v004'));
+    assert.match(p,/Gemini（Nano Banana）で作る実写の写真のようなアニメーションGIF 2つ/);
+    assert.match(p,/「Geminiに頼む素材」の章の形で、Geminiに渡す指示文を書いて止まってください/);
+    assert.doesNotMatch(p,/## ChatGPTに頼む素材|ChatGPT（Images 2\.6）で作る|_sozai\.zip|■ 渡し方|zipが添付されていたら/);
+    assert.ok(p.indexOf('## いちばん大事なこと')<p.indexOf('## Geminiに頼む素材（1回目'),'the first line is decided before the material is requested');
+    // Three fenced blocks, pasted in order into one Gemini chat: four stills first, then two GIFs made from them.
+    assert.equal(p.split('```').length,7);
+    const blocks=p.split('```').filter((_,i)=>i%2===1).map(b=>b.trim());
+    assert.match(blocks[0],/^① 縦長のショート動画に使う写真を4枚、順番に作ってください。/);
+    assert.match(blocks[1],/^② さっきの1枚目の写真をもとに、約3秒のアニメーションGIFを作ってください。/);
+    assert.match(blocks[2],/^③ さっきの4枚目の写真をもとに、約3秒のアニメーションGIFを作ってください。/);
+    for(const rule of [/実写の写真に見える画にしてください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください/,/撮り方：昼の窓から入るやわらかい自然光/,/4枚とも同じ縦横比/,
+      /人の顔は写さないでください/,/ほかの人は写さないでください/,/文字・数字・ロゴ・透かし・読める看板・読める画面は入れないでください/,
+      /薬・お酒・刃物・ロープ・血や傷、高い所（屋上・ベランダの手すり・橋の上）・駅のホーム・線路・踏切/,/2〜4枚目は、1枚目と同じ場所・同じ物・同じ服・同じ光に見えるように、1枚目の写真をもとに作ってください/,
+      /■ 1枚目（動画の最初の場面。あとでGIFにします）/,/■ 4枚目（動画の最後の場面。あとでGIFにします）/,/「続き」と送ったら/]) assert.match(blocks[0],rule);
+    for(const b of blocks.slice(1)){
+      assert.match(b,/カメラは三脚に固定です。構図、家具や物の位置と形、光の向き、人の服は、その写真のまま変えないでください。変わるのは、上の(動き|変化)と/);
+      assert.match(b,/往復にはしないでください/);assert.match(b,/点滅や、急に明るくなる変化はなしで/);
+      assert.match(b,/GIFを作れないときは、代わりに、.枚目の写真の構図と光をそのままにして、.+半分ほど進んだ写真と、.+終わったところの写真を、1枚ずつ作ってください（ほかの所は変えないでください）/);
+    }
+    assert.match(blocks[1],/最初のコマから動きの途中にしてください/);
+    assert.match(p,/2026-12-11にGoogleのヘルプで確かめたこと/);assert.match(p,/プランによっては作れません/);
+    assert.match(p,/③Geminiに貼る指示文3つ（上の形の【】を埋めたもの・コードブロック3つ）/);
+    assert.match(p,/冒頭のGIF・2枚目の写真・3枚目の写真・最後のGIFの順に、この会話に添付してください/);
+    // Using the material: loose attachments only, no zip; a looping GIF is cut before it turns back; stills made in place of a GIF are dissolved.
+    assert.match(p,/Geminiの画は、1つずつ添付されます/);assert.match(p,/ほかのファイルは開かず、実行もしません/);assert.match(p,/ImageSequence/);
+    assert.match(p,/いちばん変化したコマまでだけを使い、戻る側のコマは使いません/);
+    assert.match(p,/元の写真→途中→終わりの順に並べ、となりの写真へ0\.6〜1\.0秒かけて溶かしてつなぎます/);
+    assert.match(p,/平行移動と拡大縮小だけで合わせてから溶かします/);
+    // The AI-made mark is never painted out on purpose.
+    assert.match(p,/Geminiの印（✦）が入っているときは、AIで作った画であることを示す印なので、消すための加工（塗りつぶし・ぼかし・描き直し）はしません/);
+    assert.doesNotMatch(p,/透かしは、切り取りかぼかしで外せるなら外して使います/);
+    assert.match(p,/自己点検 9\/9 通過/);assert.match(p,/9\. 全編が添付の素材からできているか/);
+    assert.match(p,/制作手法: Gemini 実写 ／ メモ: /);assert.match(p,/「映像の制作手法」は「Geminiの実写の画像とGIF（Nano Banana）」になります/);
+    assert.match(p,/Geminiで作る実写の素材（GIF2つ・写真2枚）を、コードで動かしてつなぐ映像です/);
+    // The page shows the Gemini steps, not the ChatGPT zip steps.
+    assert.equal(await a.page.locator('#prompt-steps-gemini').isVisible(),true);assert.equal(await a.page.locator('#prompt-steps-chatgpt').isVisible(),false);
+    assert.match(await a.page.locator('#prompt-steps-gemini').textContent(),/同じチャットに②、続けて③を貼る/);
+    assert.match(await a.page.locator('#prompt-msg').textContent(),/作り方：Geminiの実写の画像とGIF（Nano Banana）/);
+    assert.match(await a.page.locator('#test-design').textContent(),/映像の制作手法を「Geminiの実写の画像とGIF（Nano Banana）」にしてください/);
+    // Every choice of who is in the picture keeps the request to three blocks.
+    const bySubject=await a.page.evaluate(()=>SUBJECTS.map(subj=>{const plan=experimentPlan('explore','gemini');plan.pattern={...plan.pattern,subj};return {body:subj.body||null,text:buildPrompt(plan).text};}));
+    for(const x of bySubject){
+      assert.equal(x.text.split('```').length,7);
+      assert.equal(x.text.includes('が、はじめから画面に入っているようにしてください。'),!!x.body);
+    }
+    // Back to ChatGPT: the zip steps return; the choice is remembered.
+    await a.page.locator('#prompt-opening').selectOption('photo');
+    await a.page.locator('#prompt-build').click();await a.page.waitForFunction(()=>!document.querySelector('#prompt-build').disabled);
+    const c=await a.page.locator('#prompt-out').inputValue();
+    assert.match(c,/## ChatGPTに頼む素材/);assert.doesNotMatch(c,/## Geminiに頼む素材|Geminiの印/);assert.equal(c.split('```').length,3);
+    assert.equal(await a.page.locator('#prompt-steps-chatgpt').isVisible(),true);assert.equal(await a.page.locator('#prompt-steps-gemini').isVisible(),false);
+    await a.page.locator('#prompt-opening').selectOption('gemini');
+    assert.equal(await a.page.evaluate(()=>localStorage.getItem('sv-opening-v2')),'gemini');
+    await a.page.reload();await a.page.waitForFunction(()=>state.ready);
+    assert.equal(await a.page.locator('#prompt-opening').inputValue(),'gemini');
+    // Tailwind is not loaded in tests; in production its preflight makes every box border-box.
+    await a.page.addStyleTag({content:'*,::before,::after{box-sizing:border-box}'});
+    await a.tab('advice');await a.page.locator('#prompt-build').click();await a.page.waitForFunction(()=>!document.querySelector('#prompt-build').disabled);
+    for(const width of [375,1024]){
+      await a.page.setViewportSize({width,height:900});
+      assert.equal(await a.page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true,'advice '+width);
+    }
+    assert.deepEqual(a.writes,[]);assert.deepEqual(a.errors,[]);
+  }finally{await a.context.close();}
+});
+
+test('Gemini rounds are compared apart from ChatGPT, count as photoreal for the focus, round-trip their tag, and a retest uses the tool of its reference',async()=>{
+  const db=experimentFixture();
+  for(const age of [10,9,8]) tagMethod(db,addExperiment(db,'写真1｜窓辺の自然光',age,{stayed_pct:60}).id,photoNote);
+  for(const age of [7,6,5]) tagMethod(db,addExperiment(db,'写真1｜物の接写',age,{stayed_pct:70}).id,geminiNote);
+  for(const age of [18,16,15]) tagMethod(db,addExperiment(db,'画風4｜ネオン管の夜',age,{stayed_pct:50}).id,'【制作手法:その他】');
+  const a=await open(db,{'sv-opening-v2':'gemini'});
+  try {
+    await a.page.evaluate(([start,baseline])=>{PHOTO_EXPERIMENT.start=start;PHOTO_EXPERIMENT.baseline=baseline;GIF_EXPERIMENT.start=baseline;},[dayAgoJst(12),dayAgoJst(25)]);
+    const c=await a.page.evaluate(()=>{const c=openingComparison();return {photo:c.photo.summary,gemini:c.gemini.summary,code:c.code.summary,text:openingDiagnosis(c),gem:geminiDiagnosis(c)};});
+    assert.equal(c.photo.n,3);assert.equal(c.gemini.n,3);assert.equal(c.code.n,3); // Gemini rounds are not counted as code-only
+    assert.equal(c.gemini.stayed,70);assert.equal(c.code.stayed,50);
+    assert.match(c.text,/ChatGPTの実写の回のほうが、視聴を継続が10.0ポイント高い/);
+    assert.match(c.gem,/Geminiの実写の回のほうが、ChatGPTの実写の回より視聴を継続が10.0ポイント高い傾向です/);
+    await a.page.evaluate(()=>renderKpis());
+    const html=await a.page.locator('#gif-comparison').textContent();
+    assert.match(html,/実写（Gemini）/);assert.match(html,/70.0%（3本）/);assert.match(html,/Geminiの実写の回のほうが/);
+    // Both tools count as photoreal rounds for the 1,000-view focus.
+    assert.equal(await a.page.evaluate(()=>wallFocus().n),6);
+    // The method tag round-trips through the select and the record line.
+    assert.equal(await a.page.evaluate(()=>productionMethod({note:'【制作手法:Gemini 実写】x'})),'gemini');
+    assert.equal(await a.page.evaluate(()=>stripMethod('【制作手法:Gemini 実写】\nメモ')),'メモ');
+    const id=db.sv_videos.at(-1).id;
+    await a.page.evaluate(id=>openVideo(id),id);
+    await a.page.locator('#video-modal summary').click();
+    await a.page.locator('#vm-method').selectOption('gemini');await a.page.locator('#vm-note').fill('メモ');
+    await a.page.locator('#vm-save').click();
+    await a.page.waitForFunction(()=>document.querySelector('#video-modal').classList.contains('hidden'));
+    assert.equal(db.sv_videos.at(-1).note,'【制作手法:Gemini 実写】\nメモ');
+    const parsed=await a.page.evaluate(()=>parseRecordLine('識別子: v9 ／ 制作手法: Gemini 実写 ／ メモ: x'));
+    assert.equal(parsed['制作手法'],'Gemini 実写');
+    // A retest of a promising Gemini format uses Gemini again, whatever is selected.
+    await a.page.waitForFunction(id=>state.videos.some(v=>v.id===id&&/^【制作手法:Gemini 実写】/.test(v.note||'')),id);
+    for(const age of [11.5,10.5]) tagMethod(db,addExperiment(db,'写真2｜夕方の西日',age,{...goodExperiment,stayed_pct:90}).id,geminiNote);
+    addExperiment(db,'画風1｜墨と和紙',4.5,{views:200});
+    await a.page.evaluate(()=>loadAll());
+    await a.tab('advice');await a.page.locator('#prompt-opening').selectOption('photo');
+    const refine=await a.page.evaluate(()=>{const p=experimentPlan('refine');return {mode:p.mode,format:p.format,example:p.example?.v.note,tool:p.opening.tool?.key,reason:p.opening.reason,text:buildPrompt(p).text};});
+    assert.equal(refine.mode,'refine');assert.equal(refine.format,'写真2｜夕方の西日');assert.match(refine.example,/^【制作手法:Gemini 実写】/);
+    assert.equal(refine.tool,'gemini');assert.match(refine.reason,/Geminiの実写の素材で作ります/);assert.match(refine.text,/## Geminiに頼む素材/);
+    assert.equal(await a.page.evaluate(()=>experimentPlan('explore').opening.tool.key),'chatgpt'); // the explicit choice still decides ordinary videos
+    assert.deepEqual(a.errors,[]);
+  }finally{await a.context.close();}
+});
+
+test('the December review (54 photoreal videos) is in every prompt as a hypothesis: visible actions, reasons that need no explanation, no phone screen, posture-sized back views',async()=>{
+  for(const opening of ['photo','gemini','code']){
+    const db=baselineFixture(),a=await open(db,{'sv-opening-v2':opening});
+    try {
+      await a.tab('advice');
+      assert.match(await a.page.locator('#prompt-post-time').textContent(),/20時台がおすすめです。.*7本のうち3本が1,300回を超え.*仮説/);
+      await a.page.locator('#prompt-build').click();
+      await a.page.waitForFunction(()=>!document.querySelector('#prompt-build').disabled);
+      const p=await a.page.locator('#prompt-out').inputValue();
+      // The numbers are dated and the reading is called a hypothesis.
+      assert.match(p,/2026-12-11の見直し（.*54本）：中央1,041回で、39本が800〜1,250回に集まりました/);
+      assert.match(p,/「エレベーターの前で、半歩さがる。」3,939回/);assert.match(p,/「0時、連絡先を三周しても押せない。」147回/);
+      assert.match(p,/読み（本数の少ない仮説です/);
+      assert.ok(p.indexOf('2026-12-11の見直し')<p.indexOf('## いちばん大事なこと'),'the review comes before the rules');
+      // The rules that come from it.
+      assert.match(p,/文の終わりは、体がしてしまう「目に見える行動」にします/);
+      assert.match(p,/「〜できない・〜止まる・〜つもりだった・〜のまま」で終えず/);
+      assert.match(p,/説明がなくても、なぜそうするのかが見た人に分かる行動を選びます/);
+      assert.match(p,/スマホ・パソコンの画面を、1枚目の一言や画の主役にしません/);
+      assert.match(p,/場面は自分の部屋に限らず、店・廊下・エレベーターの前・食卓・玄関の外など/);
+      assert.match(p,/6点で採点して/);assert.doesNotMatch(p,/5点で採点/);
+      assert.match(p,/何が起きたかが画面の外にあって画だけでは分からない一言/);
+      assert.match(p,/11\/13〜12\/11の題名でくり返した言葉（「足」7本/);
+      assert.match(p,/2026-12-11の確認：その後も同じ形が続いています/);
+      // The rules never ask to beg for reactions or to change the voice.
+      assert.match(p,/高評価・コメント・登録を、画面の文字で頼みません/);
+      assert.deepEqual(a.errors,[]);
+    }finally{await a.context.close();}
+  }
+  // Back views are asked to show the posture, not only the shoulders; the number S3 and the name stay.
+  const a=await open(baselineFixture(),{'sv-opening-v2':'photo'});
+  try{
+    const s3=await a.page.evaluate(()=>SUBJECTS.find(s=>s.id===3));
+    assert.equal(s3.name,'後ろ姿');assert.match(s3.ask,/できれば頭から足もとまで（少なくとも腰まで）入れてください/);assert.match(s3.ask,/顔・横顔は写さないでください/);
+    const text=await a.page.evaluate(()=>{const plan=experimentPlan('explore','photo');plan.pattern={...plan.pattern,subj:SUBJECTS[2]};return buildPrompt(plan).text;});
+    assert.match(text,/サムネイルほどの小ささでも何をしているか分かるよう、行動している姿を大きく、姿勢ごと写します/);
+    // The breakout titles became examples of the matching first-line types; the type names are unchanged.
+    const ex=await a.page.evaluate(()=>Object.fromEntries(HOOK_TYPES.map(h=>[h.name,h.ex[0]])));
+    assert.equal(ex['逆説'],'明るい店ほど、しゃがんでしまう。');assert.equal(ex['数字で言い切る'],'コンロを3枚撮ってから、家を出る。');
+    assert.equal(Object.keys(ex).length,12);
+    assert.deepEqual(a.errors,[]);
+  }finally{await a.context.close();}
 });
