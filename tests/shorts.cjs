@@ -1370,3 +1370,57 @@ test('the December review (54 photoreal videos) is in every prompt as a hypothes
     assert.deepEqual(a.errors,[]);
   }finally{await a.context.close();}
 });
+
+test('past results steer the pattern: stronger levels are chosen more often, weaker ones still appear, and bad numbers are ignored',async()=>{
+  const db=experimentFixture();
+  const add=(code,views,extra={},measuredDays=4)=>{const {id}=addExperiment(db,'写真1｜窓辺の自然光',30-db.sv_videos.length,{views},measuredDays);
+    setVideo(db,id,{title:'題名'+code+' #ショート',note:`【型:${code}】 メモ`,...extra});};
+  ['T011-A2-N1-S2','T021-A2-N2-S3','T031-A2-N3-S2','T041-A2-N4-S4'].forEach(c=>add(c,2000,{hook_type:'数字で言い切る',cta_type:'画で答える'}));
+  ['T051-A5-N5-S1','T061-A5-N6-S1','T071-A5-N7-S1','T081-A5-N8-S1'].forEach(c=>add(c,300,{hook_type:'逆説',cta_type:'明日へ持ち越す'}));
+  add('T091-A5-N1-S1',-5);                // negative: invalid
+  add('T101-A5-N1-S1',1e12);              // beyond the cap: invalid
+  add('T111-A5-N1-S1',1.5);               // not a whole number: invalid
+  add('T121-A5-N1-S1',5000,{},1);         // measured before two days: not mature yet
+  add('T999-A2-N1-S1',9000);              // unknown code: not a pattern
+  const a=await open(db,{'sv-opening-v2':null});
+  try {
+    const learned=await a.page.evaluate(()=>{const l=patternLearning();return {active:l.active,n:l.n,ref:l.ref,
+      a2:l.weight('angle',2),a5:l.weight('angle',5),a7:l.weight('angle',7),h1:l.weight('hook','数字で言い切る'),h2:l.weight('hook','逆説'),
+      best:l.best.map(b=>b.p.code),weights:l.axes.flatMap(x=>x.levels.map(v=>v.weight))};});
+    assert.equal(learned.active,true);assert.equal(learned.n,8,'only the eight valid, mature, coded videos are learned');
+    assert.equal(learned.ref,1150);
+    assert.ok(learned.a2>1&&learned.a5<1,'angle weights '+learned.a2+' '+learned.a5);assert.equal(learned.a7,1,'unseen levels stay neutral');
+    assert.ok(learned.h1>1&&learned.h2<1);
+    assert.ok(learned.weights.every(w=>w>=0.5&&w<=2),'weights stay within the bounds');
+    assert.equal(learned.best.length,3);assert.ok(learned.best.every(c=>/-A2-/.test(c)));
+    const prompt=await a.page.evaluate(()=>buildPrompt(experimentPlan('explore','photo')).text);
+    assert.match(prompt,/## 過去の実績から学んだこと（自動の集計）/);
+    assert.match(prompt,/直近120日の8本（再生の中央値1,150回）/);
+    assert.match(prompt,/切り口：伸びた＝比べてしまう|切り口：伸びた＝隠している/);
+    assert.match(prompt,/「題名T0[1-4]1-A2-N\d-S\d」2,000回／型番 T0[1-4]1-A2-N\d-S\d（テーマ：/);
+    {const at=prompt.indexOf('## 過去の実績から学んだこと');assert.doesNotMatch(prompt.slice(at,prompt.indexOf('\n## ',at+3)),/#ショート/);} // hashtags are stripped from the examples
+    assert.match(prompt,/相関で、原因の証明ではありません/);
+    assert.match(prompt,/伸びたテーマを少し多めにまわします。直前の2本と同じテーマは続けません/);
+    const rows=await a.page.evaluate(()=>{const out=[];for(let n=0;n<160;n++){const plan=experimentPlan('explore','photo');rememberPrompt(plan);
+      const p=plan.pattern;out.push({theme:p.topic.theme,angle:p.angle.id,hook:p.hook.name,ending:p.ending.name,subj:p.subj.id});}return out;});
+    const count=(key,val)=>rows.filter(r=>r[key]===val).length;
+    assert.ok(count('angle',2)>count('angle',5),'angle 2 '+count('angle',2)+' vs 5 '+count('angle',5));
+    // Angle 5 already has eight earlier videos, so it waits until the others catch up to about twice its share, then comes back.
+    assert.ok(count('angle',5)>=3,'a weak level is still explored: '+count('angle',5));
+    assert.equal(new Set(rows.map(r=>r.angle)).size,8);assert.equal(new Set(rows.map(r=>r.hook)).size,12);assert.equal(new Set(rows.map(r=>r.theme)).size,20);
+    assert.ok(count('hook','数字で言い切る')>count('hook','逆説'));
+    for(let n=1;n<160;n++){assert.notEqual(rows[n].theme,rows[n-1].theme);assert.notEqual(rows[n].angle,rows[n-1].angle);assert.notEqual(rows[n].hook,rows[n-1].hook);
+      if(n>1) assert.notEqual(rows[n].theme,rows[n-2].theme);}
+    assert.equal(rows.some(r=>r.hook==='からだの感覚'&&r.subj===1),false);
+    assert.deepEqual(a.writes,[]);assert.deepEqual(a.errors,[]);
+  }finally{await a.context.close();}
+  // Until six coded videos have mature numbers, nothing is learned and the choice stays the plain rotation.
+  const b=await open(baselineFixture(),{'sv-opening-v2':null});
+  try {
+    assert.equal(await b.page.evaluate(()=>patternLearning().active),false);
+    const plan=await b.page.evaluate(()=>{const p=experimentPlan('explore','photo');return {reason:p.reason,text:buildPrompt(p).text};});
+    assert.match(plan.reason,/6本たまると、実績を選び方に反映します/);
+    assert.doesNotMatch(plan.text,/過去の実績から学んだこと/);
+    assert.deepEqual(b.errors,[]);
+  }finally{await b.context.close();}
+});
