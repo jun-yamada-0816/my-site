@@ -862,19 +862,24 @@ test('by default the next video is built from photoreal ChatGPT material: two st
     // The request is one fenced block: four pieces of material, photoreal, one clear motion, layout and safety rules.
     assert.equal(p.split('```').length,3);
     const block=p.slice(p.indexOf('```')+3,p.lastIndexOf('```'));
-    assert.match(block,/^\n縦長のショート動画に使う素材を4つ、順番に作ってください。素材1と素材4はアニメーションGIF、素材2と素材3は写真（静止画）です。/);
+    // It opens by asking for everything in one reply, with no questions and no pause, through the zip.
+    assert.match(block,/^\n【この1回の返答で、最後のzipまで作り切ってください】\n質問・確認・提案・「このまま進めてよいですか」は要りません。/);
+    assert.match(block,/素材1・素材2・素材3・素材4を順に作り、4つを1つのzipにまとめてダウンロードできるリンクを出すところまでを、この1回の返答の中で続けて行ってください。1つ作るたびに止まったり、「続き」を求めたりしないでください。/);
+    assert.match(block,/\n縦長のショート動画に使う素材を4つ、順番に作ってください。素材1と素材4はアニメーションGIF、素材2と素材3は写真（静止画）です。/);
+    assert.match(block,/コラージュ・グリッド・スプライトシートにしないでください/);
+    assert.doesNotMatch(block,/できた分だけで構いません|「続き」と送ったら/); // this sentence made ChatGPT stop halfway
     for(const rule of [/実写の写真に見える画にしてください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください/,/撮り方：昼の窓から入るやわらかい自然光/,/色：白い光と/,/写るもの：/,
       /生活感を出してください/,/HDR風/,/縦長（9:16）/,/上から40〜57%/,/文字・数字・ロゴ・透かし・読める看板・読める画面は入れないでください/,/人の顔は写さないでください/,/点滅/,
       /薬・お酒・刃物・ロープ・血や傷、高い所（屋上・ベランダの手すり・橋の上）・駅のホーム・線路・踏切/,
       /■ 素材1：アニメーションGIF（動画の最初の3〜4秒）/,/動き：【はっきり分かる動きを1つ/,/実際に撮った動画から、コマを順に切り出したように/,/16コマ前後/,/カメラは三脚に固定/,
-      /1コマ目から動きが始まり、コマごとに少しずつ進み、最後のコマで動きが終わる/,/同じ画のコマを続けないでください/,/■ 素材2・素材3：写真（静止画）/,/■ 素材4：アニメーションGIF（動画の最後の3〜4秒）/,/「続き」と送ったら/]) assert.match(block,rule);
+      /1コマ目から動きが始まり、コマごとに少しずつ進み、最後のコマで動きが終わる/,/同じ画のコマを続けないでください/,/■ 素材2・素材3：写真（静止画）/,/■ 素材4：アニメーションGIF（動画の最後の3〜4秒）/]) assert.match(block,rule);
     assert.doesNotMatch(block,/動くのは、ゆっくり変わるもの1つか2つだけ|カメラは動かさず固定。動くのは/); // the wording that produced barely moving pictures
     const subject=await a.page.evaluate(code=>decodePattern(code).subj,one.code);
     assert.ok(block.includes('写るもの：'+subject.ask));
     // The four pieces come back as one zip named after this video; ChatGPT must not redraw, shrink or fake them, and may hand them over one by one if it cannot zip.
     for(const rule of [/■ 渡し方（4つを1つのzipにまとめてください）/,/zipの名前は v004_sozai\.zip にしてください/,/素材1＝sozai1\.gif、素材2＝sozai2\.png、素材3＝sozai3\.png、素材4＝sozai4\.gif/,
       /作り直し・縮小・減色・コマの間引き・形式の変換はしないでください。GIFを静止画に変えないでください/,/中身を1行ずつ書いてください（ファイル名・縦横の大きさ・GIFはコマ数）/,
-      /別の画をコードで描いて代わりに入れたりせず、「zipにできませんでした」と書いて、4つを1つずつダウンロードできる形で/,/4つがそろったところでzipにまとめてください。\n$/]) assert.match(block,rule);
+      /別の画をコードで描いて代わりに入れたりせず、「zipにできませんでした」と書いて、4つを1つずつダウンロードできる形で/,/返答の最後は、zipのダウンロードリンクと、中身の一覧にしてください。それより前で返答を終えないでください。最後に質問や提案は書かないでください。\n$/]) assert.match(block,rule);
     assert.ok(block.indexOf('■ 素材4')<block.indexOf('■ 渡し方'));
     assert.match(p,/1つのzip（v004_sozai\.zip）にまとめて、この会話に添付します（zipにできなかったときは、1つずつ添付します）/);
     assert.match(p,/「■ 渡し方」は、書き換えずにそのまま入れてください/);assert.match(p,/④「素材のzip（v004_sozai\.zip）ができたら、この会話に添付してください。zipにならなかったときは、4つを1つずつ添付してください。」/);
@@ -1204,7 +1209,7 @@ test('past 1,000 views: the prompt puts its weight where the Studio numbers of t
 });
 
 const geminiNote = '【制作手法:Gemini 実写】\n素材:GIF2・写真2';
-test('Gemini (Nano Banana) is a third choice: three paste-ready requests, one-by-one hand-over, loop and keyframe handling, and its own method tag',async()=>{
+test('Gemini (Nano Banana) is a third choice: one paste for four photos with no questions, no GIF or zip, the opening made from a photo pair, and its own method tag',async()=>{
   const db=baselineFixture(),a=await open(db,{'sv-opening-v2':'gemini'});
   try {
     await a.tab('advice');
@@ -1217,50 +1222,56 @@ test('Gemini (Nano Banana) is a third choice: three paste-ready requests, one-by
     // Same pattern, shooting style, first line and tracking as a ChatGPT round; only the material chapters change.
     assert.match(p,/形式: 写真1｜窓辺の自然光/);assert.ok(p.includes(`## 今回の型（型番 ${one.code}）`));
     assert.ok(p.includes('https://hoshinoumi.org/?utm_source=youtube&utm_medium=short&utm_content=v004'));
-    assert.match(p,/Gemini（Nano Banana）で作る実写の写真のようなアニメーションGIF 2つ/);
+    assert.match(p,/Gemini（Nano Banana）で作る実写の写真4枚です（写真1と写真2は同じ構図で、動きの前とあと）/);
     assert.match(p,/「Geminiに頼む素材」の章の形で、Geminiに渡す指示文を書いて止まってください/);
-    assert.doesNotMatch(p,/## ChatGPTに頼む素材|ChatGPT（Images 2\.6）で作る|_sozai\.zip|■ 渡し方|zipが添付されていたら/);
+    assert.doesNotMatch(p,/## ChatGPTに頼む素材|ChatGPT（Images 2\.6）で作る|_sozai\.zip|■ 渡し方|zipが添付されていたら|② さっきの|コードブロック3つ/);
     assert.ok(p.indexOf('## いちばん大事なこと')<p.indexOf('## Geminiに頼む素材（1回目'),'the first line is decided before the material is requested');
-    // Three fenced blocks, pasted in order into one Gemini chat: four stills first, then two GIFs made from them.
-    assert.equal(p.split('```').length,7);
-    const blocks=p.split('```').filter((_,i)=>i%2===1).map(b=>b.trim());
-    assert.match(blocks[0],/^① 縦長のショート動画に使う写真を4枚、順番に作ってください。/);
-    assert.match(blocks[1],/^② さっきの1枚目の写真をもとに、約3秒のアニメーションGIFを作ってください。/);
-    assert.match(blocks[2],/^③ さっきの4枚目の写真をもとに、約3秒のアニメーションGIFを作ってください。/);
+    // Exactly one fenced block, so it is copied and pasted once; it asks for all four photos in one reply, without questions.
+    assert.equal(p.split('```').length,3);
+    const block=p.slice(p.indexOf('```')+3,p.lastIndexOf('```'));
+    assert.match(block,/^\n【この1回の返答で、写真4枚を全部作ってください】\n質問・確認・提案・「このまま進めてよいですか」は要りません。/);
+    assert.match(block,/1枚作るたびに止まったり、「続き」を求めたりしないでください/);
+    assert.match(block,/それぞれ別の画像として出してください（1枚の画像に並べたコラージュやグリッドにしないでください）。GIF・動画・zipは作らないでください。/);
+    assert.match(block,/4枚を出したら、それで終わりです。最後に質問や提案は書かないでください。\n$/);
+    assert.doesNotMatch(block,/できた分だけで構いません|「続き」と送ったら|アニメーションGIFを作って/);
     for(const rule of [/実写の写真に見える画にしてください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください/,/撮り方：昼の窓から入るやわらかい自然光/,/4枚とも同じ縦横比/,
       /人の顔は写さないでください/,/ほかの人は写さないでください/,/文字・数字・ロゴ・透かし・読める看板・読める画面は入れないでください/,
-      /薬・お酒・刃物・ロープ・血や傷、高い所（屋上・ベランダの手すり・橋の上）・駅のホーム・線路・踏切/,/2〜4枚目は、1枚目と同じ場所・同じ物・同じ服・同じ光に見えるように、1枚目の写真をもとに作ってください/,
-      /■ 1枚目（動画の最初の場面。あとでGIFにします）/,/■ 4枚目（動画の最後の場面。あとでGIFにします）/,/「続き」と送ったら/]) assert.match(blocks[0],rule);
-    for(const b of blocks.slice(1)){
-      assert.match(b,/カメラは三脚に固定です。構図、家具や物の位置と形、光の向き、人の服は、その写真のまま変えないでください。変わるのは、上の(動き|変化)と/);
-      assert.match(b,/往復にはしないでください/);assert.match(b,/点滅や、急に明るくなる変化はなしで/);
-      assert.match(b,/GIFを作れないときは、代わりに、.枚目の写真の構図と光をそのままにして、.+半分ほど進んだ写真と、.+終わったところの写真を、1枚ずつ作ってください（ほかの所は変えないでください）/);
-    }
-    assert.match(blocks[1],/最初のコマから動きの途中にしてください/);
-    assert.match(p,/2026-12-11にGoogleのヘルプで確かめたこと/);assert.match(p,/プランによっては作れません/);
-    assert.match(p,/③Geminiに貼る指示文3つ（上の形の【】を埋めたもの・コードブロック3つ）/);
-    assert.match(p,/冒頭のGIF・2枚目の写真・3枚目の写真・最後のGIFの順に、この会話に添付してください/);
-    // Using the material: loose attachments only, no zip; a looping GIF is cut before it turns back; stills made in place of a GIF are dissolved.
-    assert.match(p,/Geminiの画は、1つずつ添付されます/);assert.match(p,/ほかのファイルは開かず、実行もしません/);assert.match(p,/ImageSequence/);
-    assert.match(p,/いちばん変化したコマまでだけを使い、戻る側のコマは使いません/);
-    assert.match(p,/元の写真→途中→終わりの順に並べ、となりの写真へ0\.6〜1\.0秒かけて溶かしてつなぎます/);
-    assert.match(p,/平行移動と拡大縮小だけで合わせてから溶かします/);
+      /薬・お酒・刃物・ロープ・血や傷、高い所（屋上・ベランダの手すり・橋の上）・駅のホーム・線路・踏切/,/2〜4枚目は、1枚目と同じ場所・同じ物・同じ服・同じ光に見えるように、1枚目をもとに作ってください/,
+      /■ 写真1（動画の最初の場面）/,/■ 写真2（写真1と同じ構図で、少しあとの瞬間）/,/■ 写真3（あいだの場面）/,/■ 写真4（最後の場面）/,
+      /構図・家具や物の位置と形・光の向き・人の服と姿勢はそのままにして、【動いているもの1つと、それがどこまで進むか】だけを変えた画/,/カメラは三脚に固定で、動かさないでください/,
+      /写真1→写真2→写真3→写真4の順に出してください/]) assert.match(block,rule);
+    // The prompt tells Claude why only photos, to fill every blank, and to keep the request in one block.
+    assert.match(p,/2026-12-11にGoogleのヘルプで確かめたこと/);assert.match(p,/Geminiは1回の依頼で写真を4枚まで作れます/);assert.match(p,/作った画をzipにまとめる機能もありません/);
+    assert.match(p,/【】をすべて具体的な言葉で埋めてください/);
+    assert.match(p,/Geminiに貼る指示文は、必ずコードブロック1つにまとめてください。分けたり、コードブロックの外に「次にこれを送ってください」のような追加の文を書いたりしないでください/);
+    assert.match(p,/③Geminiに貼る指示文（上の形の【】を埋めたもの・コードブロック1つだけ）/);
+    assert.match(p,/Geminiでできた写真4枚をダウンロードして、4枚まとめてこの会話に添付してください（順番はばらばらでも構いません）/);
+    // Using the material: four loose photos, identified by content; the opening dissolves photo 1 into photo 2; the ending change is light only.
+    assert.match(p,/Geminiの写真4枚が添付されます/);assert.match(p,/ほかのファイルは開かず、実行もしません/);
+    assert.match(p,/同じ構図の2枚が写真1と写真2/);
+    assert.match(p,/0\.3〜1\.0秒のあいだに、0\.4〜0\.7秒かけて写真2へ溶かします/);assert.match(p,/平行移動と拡大縮小だけで合わせてから溶かします/);
+    assert.match(p,/写真4の小さな変化は、コードの光で起こします/);
+    assert.match(p,/0\.3〜1\.0秒に、写真1から写真2へ溶かす動きが来るようにして/);assert.doesNotMatch(p,/GIFの中のいちばん目立つ動きが来るようにして/);
+    assert.doesNotMatch(p,/中央値を「動かない背景」とし|GIFは1秒に5〜7コマなので/);
     // The AI-made mark is never painted out on purpose.
     assert.match(p,/Geminiの印（✦）が入っているときは、AIで作った画であることを示す印なので、消すための加工（塗りつぶし・ぼかし・描き直し）はしません/);
     assert.doesNotMatch(p,/透かしは、切り取りかぼかしで外せるなら外して使います/);
     assert.match(p,/自己点検 9\/9 通過/);assert.match(p,/9\. 全編が添付の素材からできているか/);
     assert.match(p,/制作手法: Gemini 実写 ／ メモ: /);assert.match(p,/「映像の制作手法」は「Geminiの実写の画像とGIF（Nano Banana）」になります/);
-    assert.match(p,/Geminiで作る実写の素材（GIF2つ・写真2枚）を、コードで動かしてつなぐ映像です/);
-    // The page shows the Gemini steps, not the ChatGPT zip steps.
+    assert.match(p,/Geminiで作る実写の素材（写真4枚）を、コードで動かしてつなぐ映像です/);
+    // The page shows the Gemini steps: one paste, four photos, download one by one, attach together.
     assert.equal(await a.page.locator('#prompt-steps-gemini').isVisible(),true);assert.equal(await a.page.locator('#prompt-steps-chatgpt').isVisible(),false);
-    assert.match(await a.page.locator('#prompt-steps-gemini').textContent(),/同じチャットに②、続けて③を貼る/);
+    const steps=await a.page.locator('#prompt-steps-gemini').textContent();
+    assert.match(steps,/指示文が1つ（コードブロック1つ）返ってきます/);assert.match(steps,/その指示文を1回貼る。質問なしで写真が4枚まとめてできます/);
+    assert.doesNotMatch(steps,/②|③|GIF/);
+    assert.match(await a.page.locator('#prompt-steps-chatgpt').textContent(),/ChatGPT に1回貼る。質問なしで素材4つ/);
     assert.match(await a.page.locator('#prompt-msg').textContent(),/作り方：Geminiの実写の画像とGIF（Nano Banana）/);
     assert.match(await a.page.locator('#test-design').textContent(),/映像の制作手法を「Geminiの実写の画像とGIF（Nano Banana）」にしてください/);
-    // Every choice of who is in the picture keeps the request to three blocks.
+    // Every choice of who is in the picture keeps the request to one block.
     const bySubject=await a.page.evaluate(()=>SUBJECTS.map(subj=>{const plan=experimentPlan('explore','gemini');plan.pattern={...plan.pattern,subj};return {body:subj.body||null,text:buildPrompt(plan).text};}));
     for(const x of bySubject){
-      assert.equal(x.text.split('```').length,7);
-      assert.equal(x.text.includes('が、はじめから画面に入っているようにしてください。'),!!x.body);
+      assert.equal(x.text.split('```').length,3);
+      assert.equal(x.text.includes('が、画面に入っているようにしてください。'),!!x.body);
     }
     // Back to ChatGPT: the zip steps return; the choice is remembered.
     await a.page.locator('#prompt-opening').selectOption('photo');
