@@ -868,6 +868,9 @@ test('by default the next video is built from photoreal ChatGPT material: two st
     assert.match(block,/\n縦長のショート動画に使う素材を4つ、順番に作ってください。素材1と素材4はアニメーションGIF、素材2と素材3は写真（静止画）です。/);
     assert.match(block,/コラージュ・グリッド・スプライトシートにしないでください/);
     assert.doesNotMatch(block,/できた分だけで構いません|「続き」と送ったら/); // this sentence made ChatGPT stop halfway
+    assert.match(block,/どうしても4つ作れなかったときだけ、作れた分をzipにまとめて終え、作れなかった素材の番号を1行で書いてください（「続き」を求めたり、質問したりしないでください）/);
+    assert.match(p,/1回目（この指示文を受け取ったとき）：質問や確認はせずに/);assert.match(p,/素材の作り直しも頼まないでください/);
+    assert.match(p,/素材が足りないとき：聞き返さずに、あるもので最後まで作ります/);assert.doesNotMatch(p,/聞き返してよいのはここだけです/);
     for(const rule of [/実写の写真に見える画にしてください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください/,/撮り方：昼の窓から入るやわらかい自然光/,/色：白い光と/,/写るもの：/,
       /生活感を出してください/,/HDR風/,/縦長（9:16）/,/上から40〜57%/,/文字・数字・ロゴ・透かし・読める看板・読める画面は入れないでください/,/人の顔は写さないでください/,/点滅/,
       /薬・お酒・刃物・ロープ・血や傷、高い所（屋上・ベランダの手すり・橋の上）・駅のホーム・線路・踏切/,
@@ -1241,7 +1244,14 @@ test('Gemini (Nano Banana) is a third choice: one paste for four photos with no 
       /構図・家具や物の位置と形・光の向き・人の服と姿勢はそのままにして、【動いているもの1つと、それがどこまで進むか】だけを変えた画/,/カメラは三脚に固定で、動かさないでください/,
       /写真1→写真2→写真3→写真4の順に出してください/]) assert.match(block,rule);
     // The prompt tells Claude why only photos, to fill every blank, and to keep the request in one block.
-    assert.match(p,/2026-12-11にGoogleのヘルプで確かめたこと/);assert.match(p,/Geminiは1回の依頼で写真を4枚まで作れます/);assert.match(p,/作った画をzipにまとめる機能もありません/);
+    assert.match(p,/2026-12-11に、Googleのヘルプ・発表と解説記事で確かめたこと/);assert.match(p,/1回の依頼で4枚まで作れます/);assert.match(p,/作った画をzipにまとめる機能もありません/);
+    assert.match(p,/GIFは、写真とは別の動画のモデル（Gemini Omni）が作り、1つに数分かかって、そのあいだそのチャットは使えません（1回に1つずつ）。文章だけで頼んだGIFは横長になります/);
+    assert.match(p,/「GIFを4つ作ってzipに」は、Geminiの作りではできません/);
+    assert.match(block,/どうしても4枚作れなかったときだけ、作れた分を出して終え、作れなかった写真の番号を1行で書いてください（「続き」を求めたり、質問したりしないでください）/);
+    // Missing or unusable photos are covered from the rest, without asking.
+    assert.match(p,/写真が4枚そろわないとき：聞き返さずに、あるもので最後まで作ります/);
+    assert.match(p,/作り直しは頼まず、聞き返さずに、残りの素材を別の切り取り（寄り・引き）で使って最後まで作ります/);
+    assert.doesNotMatch(p,/聞き返してよいのはここだけです|作り直しをお願いしてください|GIFも添付されていたとき/);
     assert.match(p,/【】をすべて具体的な言葉で埋めてください/);
     assert.match(p,/Geminiに貼る指示文は、必ずコードブロック1つにまとめてください。分けたり、コードブロックの外に「次にこれを送ってください」のような追加の文を書いたりしないでください/);
     assert.match(p,/③Geminiに貼る指示文（上の形の【】を埋めたもの・コードブロック1つだけ）/);
@@ -1257,16 +1267,17 @@ test('Gemini (Nano Banana) is a third choice: one paste for four photos with no 
     assert.match(p,/Geminiの印（✦）が入っているときは、AIで作った画であることを示す印なので、消すための加工（塗りつぶし・ぼかし・描き直し）はしません/);
     assert.doesNotMatch(p,/透かしは、切り取りかぼかしで外せるなら外して使います/);
     assert.match(p,/自己点検 9\/9 通過/);assert.match(p,/9\. 全編が添付の素材からできているか/);
-    assert.match(p,/制作手法: Gemini 実写 ／ メモ: /);assert.match(p,/「映像の制作手法」は「Geminiの実写の画像とGIF（Nano Banana）」になります/);
+    assert.match(p,/制作手法: Gemini 実写 ／ メモ: /);assert.match(p,/「映像の制作手法」は「Geminiの実写の写真（Nano Banana）」になります/);
+    assert.match(p,/・素材:写真___/);assert.doesNotMatch(p,/素材:GIF___/);
     assert.match(p,/Geminiで作る実写の素材（写真4枚）を、コードで動かしてつなぐ映像です/);
     // The page shows the Gemini steps: one paste, four photos, download one by one, attach together.
     assert.equal(await a.page.locator('#prompt-steps-gemini').isVisible(),true);assert.equal(await a.page.locator('#prompt-steps-chatgpt').isVisible(),false);
     const steps=await a.page.locator('#prompt-steps-gemini').textContent();
     assert.match(steps,/指示文が1つ（コードブロック1つ）返ってきます/);assert.match(steps,/その指示文を1回貼る。質問なしで写真が4枚まとめてできます/);
-    assert.doesNotMatch(steps,/②|③|GIF/);
+    assert.doesNotMatch(steps,/②|③|「続き」|続けて作ってください/);assert.match(steps,/GIF と zip は頼みません/);assert.match(steps,/4枚そろわなかったときも、そのまま次へ進んで構いません/);
     assert.match(await a.page.locator('#prompt-steps-chatgpt').textContent(),/ChatGPT に1回貼る。質問なしで素材4つ/);
-    assert.match(await a.page.locator('#prompt-msg').textContent(),/作り方：Geminiの実写の画像とGIF（Nano Banana）/);
-    assert.match(await a.page.locator('#test-design').textContent(),/映像の制作手法を「Geminiの実写の画像とGIF（Nano Banana）」にしてください/);
+    assert.match(await a.page.locator('#prompt-msg').textContent(),/作り方：Geminiの実写の写真（Nano Banana）/);
+    assert.match(await a.page.locator('#test-design').textContent(),/映像の制作手法を「Geminiの実写の写真（Nano Banana）」にしてください/);
     // Every choice of who is in the picture keeps the request to one block.
     const bySubject=await a.page.evaluate(()=>SUBJECTS.map(subj=>{const plan=experimentPlan('explore','gemini');plan.pattern={...plan.pattern,subj};return {body:subj.body||null,text:buildPrompt(plan).text};}));
     for(const x of bySubject){
