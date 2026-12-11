@@ -1349,6 +1349,21 @@ test('Gemini rounds are compared apart from ChatGPT, count as photoreal for the 
   }finally{await a.context.close();}
 });
 
+test('the title is returned every time as its own copyable code block, like the description, in every kind of round',async()=>{
+  for(const opening of ['photo','gemini','code']){
+    const a=await open(baselineFixture(),{'sv-opening-v2':opening});
+    try {
+      const p=await a.page.evaluate(()=>buildPrompt().text);
+      const deliver=p.slice(p.indexOf('## 返してほしいもの'));
+      assert.match(deliver,/2\. 題名を1つ。/);
+      assert.match(deliver,/題名は毎回必ず、説明文と同じく、そのままコピーしてYouTubeの題名欄に貼れる形で出します：コードブロック1つに、ハッシュタグまで含めた題名の1行だけを入れます。「題名：」のような見出し・かぎかっこ・説明・別の案は、コードブロックの中に入れません。/);
+      assert.match(deliver,/3\. 概要欄へ一度でコピーできる完成した説明文を1つ。題名とは別のコードブロック1つに、貼り付ける本文だけを入れます/);
+      assert.ok(deliver.indexOf('2. 題名を1つ。')<deliver.indexOf('3. 概要欄へ'),opening);
+      assert.deepEqual(a.errors,[]);
+    }finally{await a.context.close();}
+  }
+});
+
 test('the December review (54 photoreal videos) is in every prompt as a hypothesis: visible actions, reasons that need no explanation, no phone screen, posture-sized back views',async()=>{
   for(const opening of ['photo','gemini','code']){
     const db=baselineFixture(),a=await open(db,{'sv-opening-v2':opening});
