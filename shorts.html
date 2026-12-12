@@ -339,7 +339,7 @@
     </div>
     <div class="glass rounded-2xl p-5">
       <h2 class="font-semibold text-sm mb-2">実写の回とコードだけの回の比較</h2>
-      <p class="text-xs mb-3">ChatGPT の実写の画像とGIFを素材にした回と、コードだけで描いた回を比べます。動画の編集画面で制作手法を「ChatGPTの実写の画像とGIF」と記録した回が ChatGPT の実写の回、「Geminiの実写の写真（Nano Banana）」と記録した回が Gemini の実写の回です。冒頭だけイラストのGIFにした回（11/9〜11/12）は、右端に別に出します。</p>
+      <p class="text-xs mb-3">ChatGPT の実写の画像とGIFを素材にした回と、コードだけで描いた回を比べます。動画の編集画面で制作手法を「ChatGPTの実写の画像とGIF」と記録した回が ChatGPT の実写の回、「Geminiの実写の動画（Veo）」と記録した回が Gemini（動画）の回です。冒頭だけイラストのGIFにした回（11/9〜11/12）は、右端に別に出します。</p>
       <div id="gif-comparison"></div>
     </div>
     <div class="glass rounded-2xl p-5">
@@ -505,7 +505,7 @@
       <p class="prompt-note">生成するたびに、<b>題材・切り口・最初の一言の型・展開・締め・撮り方・写るもの</b>を、まだ使っていない組み合わせ（型）に変えます。
         題材は20のテーマに160個、切り口8・一言の型12・展開8・締め6・撮り方15・写るもの4。同じ題材や同じ物のくり返しにはしません。
         型は<b>型番</b>（例：T011-A3-N2-S1）で記録するので、本数がたまると、どの題材・どの型が伸びたかを下の「何が効いているか」で項目ごとに比べられます。</p>
-      <p class="prompt-note"><b>映像は、実写に見える素材から作ります。</b>ChatGPT（Images 2.6）なら実写の写真のようなアニメーションGIF 2つ（冒頭と最後）と写真2枚を、Gemini（Nano Banana）なら写真4枚を、どちらも指示文を1回貼るだけで作ってもらい、
+      <p class="prompt-note"><b>映像は、実写に見える素材から作ります。</b>ChatGPT（Images 2.6）なら実写の写真のようなアニメーションGIF 2つ（冒頭と最後）と写真2枚を指示文1回で、Gemini なら動画生成（Veo）で短い実写の動画4本を（1チャットに1本ずつ）作ってもらい、
         受け取ったAI（Claude・Codex）が、カメラで撮った映像に見えるように動かして、文字と音をつけます。
         受け取るファイルは<b>音入りの mp4 1本だけ</b>。ほかに返ってくるのは、投稿に使う題名・説明文と、登録用の1行（文字だけ）です。
         どちらで作ったかは制作手法に記録するので、本数がたまると「冒頭の比較」で ChatGPT と Gemini を比べられます。
@@ -525,7 +525,7 @@
       <label class="block text-xs mb-3" for="prompt-opening">映像の作り方
         <select id="prompt-opening" class="fld mt-1">
           <option value="photo">実写で作る（ChatGPT）</option>
-          <option value="gemini">実写で作る（Gemini）</option>
+          <option value="gemini">実写で作る（Gemini・動画）</option>
           <option value="code">コードだけで描く（イラスト）</option>
         </select>
       </label>
@@ -544,14 +544,15 @@
           </ol>
           </div>
           <div id="prompt-steps-gemini" class="hidden">
-          <b>今回は、実写の素材で作る回です（Gemini・Nano Banana）。</b>次の順に進めてください。
+          <b>今回は、実写の素材で作る回です（Gemini・Veoの動画）。</b>次の順に進めてください。
           <ol>
-            <li>このプロンプトを Claude（または Codex）に貼る。最初に、Gemini に貼る指示文が<b>1つ</b>（コードブロック1つ）返ってきます。</li>
-            <li>Gemini（gemini.google.com）で新しいチャットを開き、その指示文を<b>1回貼る</b>。質問なしで写真が<b>4枚</b>まとめてできます（Gemini の作りでは、GIF は1回に1つずつ・1つ数分かかり、zip にまとめる機能もないため、GIF と zip は頼みません）。</li>
-            <li>4枚をそれぞれ「フルサイズでダウンロード」する（zip がないので、ダウンロードは1枚ずつです）。4枚そろわなかったときも、そのまま次へ進んで構いません。</li>
-            <li>4枚をまとめて Claude の<b>同じ会話</b>に添付して送る（順番はばらばらで構いません）。動きは Claude が写真1→写真2をつないで作り、音入りの mp4 が届きます。</li>
+            <li>このプロンプトを Claude（または Codex）に貼る。最初に、Gemini に貼る指示文が<b>4つ</b>（素材1〜4・コードブロック1つずつ）返ってきます。</li>
+            <li>Gemini（gemini.google.com）で<b>新しいチャットを4つ</b>開き、素材1〜4の指示文を<b>1つのチャットに1つずつ</b>貼る。縦横比を選べるときは<b>縦長（9:16）</b>を選んでから送る。Gemini の動画は1回に1本で、できるまで数分かかり、そのあいだそのチャットは使えないため、別々のチャットで同時に作ります。質問なしで、それぞれ数秒の動画が1本できます。</li>
+            <li>できた動画を1本ずつダウンロードする（動画の下の共有から「動画をダウンロード」）。動画は使える量が多く、上限で4本作れないときは、素材1と素材4を先に作り、そろった分だけで次へ進んで構いません。</li>
+            <li>動画をまとめて Claude の<b>同じ会話</b>に添付して送る（順番はばらばらで構いません）。Claude が使う所を切り出してつなぎ、文字と音をつけた mp4 が届きます。</li>
             <li>返ってきた「記録用の1行」を、「動画」タブの「記録用の1行から入力する」に貼って登録する。</li>
           </ol>
+          <p class="text-[11px] mt-2">Gemini の動画づくりには Google AI のプラン（18歳以上）が要ります。12/11 までの「写真4枚」の頼み方はやめました（写真は動かないため）。</p>
           </div>
         </div>
         <p id="prompt-post-time" class="text-[11px] mb-3 leading-relaxed">
@@ -913,7 +914,7 @@
           <label><span class="block text-[11px] text-slate-500 mb-1">投稿した日時</span><input id="vm-at" type="datetime-local" class="fld"></label>
         </div>
         <label class="block text-xs">映像の制作手法
-          <select id="vm-method" class="fld"><option value="unknown">未記録</option><option value="photo">ChatGPTの実写の画像とGIF</option><option value="gemini">Geminiの実写の写真（Nano Banana）</option><option value="gif">冒頭にChatGPTのGIF（イラスト）</option><option value="other">コードだけ（GIF・Seedanceなし）</option><option value="seedance">Seedanceを使用</option></select>
+          <select id="vm-method" class="fld"><option value="unknown">未記録</option><option value="photo">ChatGPTの実写の画像とGIF</option><option value="veo">Geminiの実写の動画（Veo）</option><option value="gemini">Geminiの実写の写真（Nano Banana・12/11）</option><option value="gif">冒頭にChatGPTのGIF（イラスト）</option><option value="other">コードだけ（GIF・Seedanceなし）</option><option value="seedance">Seedanceを使用</option></select>
         </label>
         <label class="block"><span class="block text-[11px] text-slate-500 mb-1">メモ</span><textarea id="vm-note" rows="3" class="fld" placeholder="型番は【型:T011-A3-N2-S1】の形で残します"></textarea></label>
       </div>
@@ -1057,6 +1058,8 @@ const rivalSubsMax = st => {
    order は、ショート動画で結果に効きやすい順です。 */
 const AXES = [
   { key:'hook',    name:'冒頭の掴み',     of: s => s.v.hook_type },
+  // 2026-12-12〜：メモの「1枚目の形:…」（疑問形／結果を伏せた言い切り）。記録のない回は入らない。
+  { key:'opener',  name:'1枚目の形',      of: s => openerOf(s.v)?.name },
   { key:'audio',   name:'音',             of: s => s.v.audio_type },
   { key:'theme',   name:'テーマ',         of: s => s.v.theme },
   { key:'dur',     name:'尺',             of: s => durationBucket(s.v.duration_sec) },
@@ -1942,11 +1945,12 @@ const validDay = day => typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(da
   && Number.isFinite(Date.parse(day+'T00:00:00Z')) && dayShift(day,0) === day;
 // 制作手法はメモの先頭の印で持つ（列を足さずに済むため）。「その他」はコードだけで描いた回。
 // 「ChatGPT 実写」＝ChatGPTの実写の画像とGIFを素材にした回（2026-11-12〜）。「ChatGPT GIF」＝冒頭だけイラストのGIFにした回（11-09〜11-12）。
-// 「Gemini 実写」＝Gemini（Nano Banana）の実写の画像とGIFを素材にした回（2026-12-11〜）。ChatGPTの回と比べるため、別の印にする。
-const METHOD_TAGS = { seedance:'Seedance', photo:'ChatGPT 実写', gemini:'Gemini 実写', gif:'ChatGPT GIF', other:'その他' };
-const METHOD_TAG = /^【制作手法:(Seedance|ChatGPT 実写|Gemini 実写|ChatGPT GIF|その他)】\s*/;
-// 実写の素材から作った回（ChatGPT・Gemini のどちらでも）。
-const isPhotorealMethod = v => ['photo', 'gemini'].includes(productionMethod(v));
+// 「Gemini 実写」＝Gemini（Nano Banana）の実写の写真を素材にした回（2026-12-11 の1日だけ。記録を読めるように残す）。
+// 「Gemini 動画」＝Gemini の動画生成（Veo）で作った短い動画4本を素材にした回（2026-12-12〜）。写真の回とは作りが違うので、別の印にする。
+const METHOD_TAGS = { seedance:'Seedance', photo:'ChatGPT 実写', gemini:'Gemini 実写', veo:'Gemini 動画', gif:'ChatGPT GIF', other:'その他' };
+const METHOD_TAG = /^【制作手法:(Seedance|ChatGPT 実写|Gemini 実写|Gemini 動画|ChatGPT GIF|その他)】\s*/;
+// 実写に見える素材から作った回（ChatGPT・Gemini のどちらでも）。
+const isPhotorealMethod = v => ['photo', 'gemini', 'veo'].includes(productionMethod(v));
 const productionMethod = v => {
   const tag = v?.note?.match(METHOD_TAG)?.[1];
   return Object.keys(METHOD_TAGS).find(key => METHOD_TAGS[key] === tag) || 'unknown';
@@ -2082,15 +2086,16 @@ const GIF_EXPERIMENT = { start:'2026-11-09' };   // 冒頭だけイラストのG
 // start＝実写の回を数えはじめた日、baseline＝比べる相手（コードだけの回）を数えはじめる日。テストではここを書き換える
 const PHOTO_EXPERIMENT = { start:'2026-11-12', baseline:'2026-10-24' };
 const OPENING_KEY = 'sv-opening-v2';   // v1（auto／gif／code）は引き継がない。はじめは実写で作る
-// photo＝ChatGPTで素材を作る（以前からの値なので名前は変えない）、gemini＝Gemini（Nano Banana）で素材を作る、code＝コードだけで描く。
+// photo＝ChatGPTで素材を作る（以前からの値なので名前は変えない）、gemini＝Geminiで素材を作る（12-12〜は動画4本）、code＝コードだけで描く。
 const OPENING_SETTINGS = ['photo', 'gemini', 'code'];
-/* 実写の素材をどのAIで作るか（2026-12-11〜）。どちらも素材は4つ（冒頭のGIF・写真2枚・最後のGIF）で、受け取った側の作り方はほぼ同じ。
-   違うのは頼み方と受け渡し：ChatGPTはGIFを直接作り、4つをzip 1つにまとめられる。
-   Geminiは1回貼るだけで終わるよう、Nano Banana の写真4枚だけを頼み（GIF・zipは頼まない）、4枚まとめて添付する。 */
+/* 実写の素材をどのAIで作るか（2026-12-11〜）。どちらも素材は4つ（冒頭・あいだ2つ・最後）。
+   ChatGPT：GIF 2つと写真2枚を1回の依頼で作り、zip 1つにまとめてもらう。
+   Gemini（2026-12-12〜）：動画生成（Veo）で短い動画を4本。Geminiの動画は1回の依頼で1本・できるまで数分・そのあいだチャットが使えないので、
+   新しいチャットを4つ開いて1本ずつ頼む（ユーザーの希望。12-11 までの Nano Banana の写真4枚はやめた。写真は動かないため）。 */
 const MATERIAL_TOOLS = {
   chatgpt:{ key:'chatgpt', name:'ChatGPT', full:'ChatGPT（Images 2.6）', method:'photo', label:'ChatGPTの実写の画像とGIF', materials:'GIF2つ・写真2枚' },
-  // 2026-12-11〜 Gemini は1回貼るだけで終わるよう、写真4枚だけを頼む（GIF・zipは頼まない）。記録の名前は変えない。
-  gemini:{ key:'gemini', name:'Gemini', full:'Gemini（Nano Banana）', method:'gemini', label:'Geminiの実写の写真（Nano Banana）', materials:'写真4枚' },
+  // 2026-12-12〜 Gemini は動画4本（1チャットに1本）。記録の印は写真の回（Gemini 実写）と分けて「Gemini 動画」。
+  gemini:{ key:'gemini', name:'Gemini', full:'Gemini（Veoの動画）', method:'veo', label:'Geminiの実写の動画（Veo）', materials:'動画4本' },
 };
 const toolOfSetting = setting => setting === 'gemini' ? MATERIAL_TOOLS.gemini : MATERIAL_TOOLS.chatgpt;
 function readOpeningSetting(){
@@ -2106,21 +2111,22 @@ function openingChoice(plan, setting){
   const pick = (mode, reason, tool = null) => ({ mode, setting, reason, tool,
     label: mode === 'photo' ? tool.label+'で作る' : 'コードだけで描く（イラスト）' });
   if (plan.mode === 'refine' && plan.example) {
-    // 再検証は参考回と同じAIで素材を作る。参考回がGeminiで作った回ならGemini、それ以外の実写の回はChatGPT。
-    const tool = productionMethod(plan.example.v) === 'gemini' ? MATERIAL_TOOLS.gemini : MATERIAL_TOOLS.chatgpt;
+    // 再検証は参考回と同じAIで素材を作る。参考回がGeminiで作った回（動画・12/11の写真）ならGemini、それ以外の実写の回はChatGPT。
+    const tool = ['veo', 'gemini'].includes(productionMethod(plan.example.v)) ? MATERIAL_TOOLS.gemini : MATERIAL_TOOLS.chatgpt;
     return pick(plan.photo ? 'photo' : 'code', `再検証なので、参考にする回（${plan.example.v.slug}）と同じく${plan.photo ? tool.name+'の実写の素材で' : 'コードだけで'}作ります。`, plan.photo ? tool : null);
   }
   if (setting === 'code') return pick('code', '「コードだけで描く（イラスト）」を選んでいます。');
   const tool = toolOfSetting(setting);
-  return pick('photo', `「実写で作る（${tool.key === 'gemini' ? 'Gemini・Nano Banana' : 'ChatGPT'}）」を選んでいます。`, tool);
+  return pick('photo', `「実写で作る（${tool.key === 'gemini' ? 'Gemini・Veoの動画' : 'ChatGPT'}）」を選んでいます。`, tool);
 }
 function openingComparison(){
   const to = jstDay(Date.now());
   return { from:PHOTO_EXPERIMENT.start, baseline:PHOTO_EXPERIMENT.baseline, gifFrom:GIF_EXPERIMENT.start, to,
     photo: observedPeriod(PHOTO_EXPERIMENT.start, to, v => productionMethod(v) === 'photo'),
-    gemini: observedPeriod(PHOTO_EXPERIMENT.start, to, v => productionMethod(v) === 'gemini'),
+    // Gemini の列は動画で作った回（2026-12-12〜）だけ。12/11 の写真の回は作りが違うので、どの列にも入れない。
+    gemini: observedPeriod(PHOTO_EXPERIMENT.start, to, v => productionMethod(v) === 'veo'),
     gif: observedPeriod(GIF_EXPERIMENT.start, to, v => productionMethod(v) === 'gif'),
-    code: observedPeriod(PHOTO_EXPERIMENT.baseline, to, v => !['photo','gemini','gif','seedance'].includes(productionMethod(v))) };
+    code: observedPeriod(PHOTO_EXPERIMENT.baseline, to, v => !['photo','gemini','veo','gif','seedance'].includes(productionMethod(v))) };
 }
 const pairedSummary = period => experimentSummary(period.rows.filter(o => o.stayed != null));
 function openingDiagnosis(c){
@@ -2131,14 +2137,14 @@ function openingDiagnosis(c){
   if (d <= -5) return `ChatGPTの実写の回のほうが、視聴を継続が${dec(-d,1)}ポイント低い（スワイプして次へが同じだけ高い）傾向です。素材の場面と一言の合い方や、動きの不自然さを見直します。`;
   return `ChatGPTの実写の回とコードだけの回の、視聴を継続の差は${dec(Math.abs(d),1)}ポイントで、まだはっきりしません。本数を増やして比べます。`;
 }
-// Gemini（Nano Banana）で作った回を、ChatGPTで作った回と比べる（2026-12-11〜）。
+// Gemini の動画（Veo）で作った回を、ChatGPTで作った回と比べる（2026-12-12〜）。
 function geminiDiagnosis(c){
   const m = pairedSummary(c.gemini), g = pairedSummary(c.photo);
-  if (m.n < 3 || g.n < 3) return `Geminiとの比較は判断保留：投稿4日後の「視聴を継続」が記録できた回は、Geminiの実写の回${m.n}本・ChatGPTの実写の回${g.n}本です。各3本以上そろってから比べます。`;
+  if (m.n < 3 || g.n < 3) return `Geminiとの比較は判断保留：投稿4日後の「視聴を継続」が記録できた回は、Geminiの動画の回${m.n}本・ChatGPTの実写の回${g.n}本です。各3本以上そろってから比べます。`;
   const d = m.stayed - g.stayed;
-  if (d >= 5) return `Geminiの実写の回のほうが、ChatGPTの実写の回より視聴を継続が${dec(d,1)}ポイント高い傾向です。平均再生率と登録も確かめます。`;
-  if (d <= -5) return `Geminiの実写の回のほうが、ChatGPTの実写の回より視聴を継続が${dec(-d,1)}ポイント低い傾向です。素材のずれや、写真をつないだ動きの不自然さを見直します。`;
-  return `Geminiの実写の回とChatGPTの実写の回の、視聴を継続の差は${dec(Math.abs(d),1)}ポイントで、まだはっきりしません。`;
+  if (d >= 5) return `Geminiの動画の回のほうが、ChatGPTの実写の回より視聴を継続が${dec(d,1)}ポイント高い傾向です。平均再生率と登録も確かめます。`;
+  if (d <= -5) return `Geminiの動画の回のほうが、ChatGPTの実写の回より視聴を継続が${dec(-d,1)}ポイント低い傾向です。4本の場所や人のずれ、動画の動きの不自然さを見直します。`;
+  return `Geminiの動画の回とChatGPTの実写の回の、視聴を継続の差は${dec(Math.abs(d),1)}ポイントで、まだはっきりしません。`;
 }
 const briefSummary = summary => KPI_SPECS.slice(0,3)
   .map(([key,label,unit]) => `${label} ${summary[key] == null ? '未記録' : dec(summary[key],1)+unit}（${summary[key+'N']}本）`).join('・');
@@ -2147,19 +2153,19 @@ function renderOpeningComparison(){
   const cell = (v, key, unit) => v[key] == null ? '—（0本）' : `${dec(v[key],1)}${unit}（${v[key+'N']}本）`;
   const swipe = v => v.stayed == null ? '—' : dec(100-v.stayed,1)+'%';
   $('#gif-comparison').innerHTML = `<p class="text-xs mb-2">実写の回は ${c.from}〜、コードだけの回は ${c.baseline}〜、冒頭だけGIFの回は ${c.gifFrom}〜 の投稿（日本時間・${c.to}まで）。投稿72〜120時間後の同じ行から算出した動画別中央値です。「差」は ChatGPT の実写の回 − コードだけの回です。</p>
-    <div class="scroll-x"><table class="w-full text-xs"><thead><tr><th>動画別中央値</th><th>実写（ChatGPT）</th><th>コードだけの回</th><th>差</th><th>実写（Gemini）</th><th>冒頭だけGIFの回</th></tr></thead><tbody>${KPI_SPECS.map(([key,label,unit]) => {
+    <div class="scroll-x"><table class="w-full text-xs"><thead><tr><th>動画別中央値</th><th>実写（ChatGPT）</th><th>コードだけの回</th><th>差</th><th>Gemini（動画）</th><th>冒頭だけGIFの回</th></tr></thead><tbody>${KPI_SPECS.map(([key,label,unit]) => {
       const delta = g[key] != null && k[key] != null ? g[key]-k[key] : null;
       return `<tr><th class="py-2">${label}</th><td>${cell(g,key,unit)}</td><td>${cell(k,key,unit)}</td><td>${delta == null ? '—' : (delta>0?'+':'')+dec(delta,1)+(unit==='%'?'ポイント':unit)}</td><td>${cell(m,key,unit)}</td><td>${cell(i,key,unit)}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <p class="text-xs mt-2">スワイプして次へ：実写（ChatGPT）${swipe(g)}／実写（Gemini）${swipe(m)}／コードだけの回${swipe(k)}（視聴を継続の補数）。</p>
-    <p class="text-xs mt-2">同条件の計測行なし：実写（ChatGPT）${c.photo.pending}本／実写（Gemini）${c.gemini.pending}本／コードだけの回${c.code.pending}本。コードだけの回には、制作手法が未記録の回も含みます。未入力は0ではありません。</p>
+    <p class="text-xs mt-2">スワイプして次へ：実写（ChatGPT）${swipe(g)}／Gemini（動画）${swipe(m)}／コードだけの回${swipe(k)}（視聴を継続の補数）。</p>
+    <p class="text-xs mt-2">同条件の計測行なし：実写（ChatGPT）${c.photo.pending}本／Gemini（動画）${c.gemini.pending}本／コードだけの回${c.code.pending}本。コードだけの回には、制作手法が未記録の回も含みます。未入力は0ではありません。Gemini（動画）は、Geminiの動画4本から作った回（12/12〜）です。12/11 の Gemini の写真（Nano Banana）の回は作りが違うので、どの列にも入れていません。</p>
     <p class="text-xs mt-3">${esc(openingDiagnosis(c))}</p>
     <p class="text-xs mt-2">${esc(geminiDiagnosis(c))}</p>
     <p class="text-xs mt-2">題材・切り口・一言の型なども毎回ちがうので、差のすべてが実写の素材によるものとは言い切れません。5ポイント・各3本は運用上の目安です。</p>`;
 }
 function openingPromptLines(){
   const c = openingComparison();
-  return [`- 実写の回とコードだけの回の比較（投稿72〜120時間後の動画別中央値）：ChatGPTの実写の回（${c.from}〜） ${briefSummary(c.photo.summary)}／Geminiの実写の回 ${briefSummary(c.gemini.summary)}／コードだけの回（${c.baseline}〜） ${briefSummary(c.code.summary)}`,
+  return [`- 実写の回とコードだけの回の比較（投稿72〜120時間後の動画別中央値）：ChatGPTの実写の回（${c.from}〜） ${briefSummary(c.photo.summary)}／Geminiの動画の回 ${briefSummary(c.gemini.summary)}／コードだけの回（${c.baseline}〜） ${briefSummary(c.code.summary)}`,
     '- '+openingDiagnosis(c), '- '+geminiDiagnosis(c)];
 }
 
@@ -2174,7 +2180,9 @@ function kpiPromptLines(opening = null){
     // 「土台で設定してください」は管理者向けの案内なので、制作するAIには渡さない。
     ...(study.error ? [] : ['- '+studyReferenceText(study.config), '- '+studyDiagnosis(study)]),
     ...(study.error ? ['- 映像化の導入前後の比較は、まだ設定されていません（比べる基準の数字はありません）。'] : []),
-    photo ? `- この指示文の動画は、${tool.name}で作る実写の素材（${tool.materials}）を、コードで動かしてつなぐ映像です（Seedance等の動画生成は使いません）。冒頭0〜5秒を1つの検証区間として設計し、最初の1秒から主役の動きや具体的な出来事を見せます。`
+    photo ? (tool.key === 'gemini'
+        ? '- この指示文の動画は、Geminiの動画生成（Veo）で作る実写に見える短い動画4本から、使う所をコードで切り出してつなぎ、文字と音をつける映像です（Seedanceは使いません）。冒頭0〜5秒を1つの検証区間として設計し、最初の1秒から主役の動きや具体的な出来事を見せます。'
+        : `- この指示文の動画は、${tool.name}で作る実写の素材（${tool.materials}）を、コードで動かしてつなぐ映像です（Seedance等の動画生成は使いません）。冒頭0〜5秒を1つの検証区間として設計し、最初の1秒から主役の動きや具体的な出来事を見せます。`)
       : '- この指示文の動画は、コードで描く映像です（Seedance等の動画生成は使いません）。冒頭0〜5秒を1つの検証区間として設計し、最初の1秒から主役の動きや具体的な出来事を見せます。',
     '- 既定では毎回ちがう型で作ります。導入効果を再検証する場合は、尺・テーマ・音・投稿時間をできるだけそろえ、冒頭映像を主な変更点として記録します。途中離脱の場所はStudioの視聴者維持率グラフで確認してください。',
     `- 制作後は動画の「映像の制作手法」を「${photo ? tool.label : 'コードだけ（GIF・Seedanceなし）'}」と記録してください。APIでの自動取得は未実装なので、視聴を継続・平均視聴時間などをStudioから同じ集計範囲で転記します。`,
@@ -2427,7 +2435,7 @@ const roundOf = format => Number(String(format || '').match(/^(?:探索|画風|�
 // 動画の「形式」欄の候補は、いまの撮り方・画風の1周目の名前から作る（名前を変えても食い違わない）。
 $('#dl-format').innerHTML = [...PHOTO_RECIPES.map(r => photoFormat(1, r.name)), ...EXPERIMENT_RECIPES.map(r => experimentFormat(1, r.name))]
   .map(f => `<option value="${esc(f)}">`).join('');
-// 生成した案の履歴。撮り方・画風の順番と、型番・テーマ・一言の型・締めを残す（同じ題材をくり返さないため、200件まで）。
+// 生成した案の履歴。撮り方・画風の順番と、型番・テーマ・一言の型・締め・1枚目の形を残す（同じ題材をくり返さないため、200件まで）。
 // 11/12 までの履歴（v3）は型番がないので引き継がない。
 const PROMPT_HISTORY_KEY = 'sv-prompt-style-v4';
 const PROMPT_HISTORY_MAX = 200;
@@ -2446,7 +2454,8 @@ function readPromptHistory(){
     const text = (x, max) => typeof x === 'string' ? x.slice(0, max) : '';
     const recent = raw.recent.filter(x => x && typeof x.format === 'string' && typeof x.brief === 'string')
       .slice(-PROMPT_HISTORY_MAX).map(x => ({format:x.format.slice(0,200), brief:x.brief.slice(0,600), theme:text(x.theme,100), hook:text(x.hook,100),
-        ending:text(x.ending,100), slug:text(x.slug,40), code:decodePattern(x.code)?.code || ''}));
+        ending:text(x.ending,100), slug:text(x.slug,40), code:decodePattern(x.code)?.code || '',
+        opener:OPENERS.some(o => o.name === x.opener) ? x.opener : ''}));
     return promptHistoryMemory = { rounds, recent };
   } catch { promptHistoryStorageFailed = true; return promptHistoryMemory; }
 }
@@ -2454,7 +2463,7 @@ function rememberPrompt(plan){
   const history = readPromptHistory();
   if (plan.recipe && plan.mode === 'explore') history.rounds[plan.recipe.name] = Math.max(history.rounds[plan.recipe.name] || 0, plan.round);
   history.recent = [...history.recent, {format:plan.format, brief:String(plan.brief).slice(0,600), theme:plan.theme || '', hook:plan.hook?.name || '',
-    ending:plan.pattern?.ending.name || '', slug:nextSlug(), code:plan.pattern?.code || ''}].slice(-PROMPT_HISTORY_MAX);
+    ending:plan.pattern?.ending.name || '', slug:nextSlug(), code:plan.pattern?.code || '', opener:plan.opener?.name || ''}].slice(-PROMPT_HISTORY_MAX);
   promptHistoryMemory = history;
   try { localStorage.setItem(PROMPT_HISTORY_KEY, JSON.stringify(history)); promptHistoryStorageFailed = false; }
   catch { promptHistoryStorageFailed = true; }
@@ -2506,6 +2515,41 @@ const HOOK_TYPES = [
   { name:'ひとつだけできたこと', how:'できなかった一日の中で、ひとつだけできた小さなことを「だけ」「やっと」で言い切る。自慢にしない',
     ex:['夜中に、お湯だけ沸かしに起きた。'] },
 ];
+
+/* 1枚目の形（2026-12-12〜）。一言の型が「何を言うか」なら、1枚目の形は「文の形」。
+   どちらの形も、見た人に「このあと、どうなるの？」と思わせるためのもの。2つを交互に作って、どちらが伸びるかを確かめる。
+   2026-12-12 に、チャンネルの新しい48本の1枚目を、動画の0〜1秒のコマ（YouTube の絵コンテ画像）で読んだ：
+   ・いちばん伸びた「エレベーターの前で、半歩さがる。」（4,061回）の1枚目は「次のエレベーターにするつもりだった。」。
+     疑問形ではなく、予定だけを言って結果を伏せた言い切り（見た人が「それで？」と待つ）。
+   ・「？」のある1枚目は、投稿から2日以上たった回では2本だけで、どちらも伸びた
+     （「もういいの？」に頷き、立って食べる。1,955回／「火、消えてる？」と、もう聞けない。1,590回）。どちらも、自分が言われた問い。
+   ・同じ「」の引用で始まっても、問いでない7本（「普段着でいいよ」「満腹」など）は919〜1,171回。
+   本数が少ない仮説なので、どちらかに決めずに交互に作る。名前はメモの「1枚目の形:…」に記録するので変えない。
+   見る人に向けた問いかけ（「眠れましたか」など）は、2026-09-10 に題名で試して中央285回だったので、疑問形の回でも使わない。 */
+const OPENERS = [
+  { key:'question', name:'疑問形',
+    how:'1枚目に「？」のある問いを入れます。問いは、その場面の中の問いです：その場で、だれかに言われた問い（「もういいの？」「火、消えてる？」の形）か、自分の中に浮かんだ問い。見ている人に向けた問いかけ（「あなたも〜？」「〜ですか？」「眠れましたか」）にはしません。問いの答えは、1枚目では言いません',
+    ex:['「もういいの？」に頷き、立って食べる。（1,955回）', '「火、消えてる？」と、もう聞けない。（1,590回）'] },
+  { key:'withhold', name:'結果を伏せた言い切り',
+    how:'「？」は使いません。予定・決心・動き出す直前の状況だけを言い切り、そのあとどうしたか（結果）は言いません。見た人が「それで、どうしたの？」と続きを待つ形にします',
+    ex:['次のエレベーターにするつもりだった。（4,061回。題名は「エレベーターの前で、半歩さがる。」）'] },
+];
+const OPENER_TAG = /1枚目の形[:：]\s*(疑問形|結果を伏せた言い切り)/;
+const openerOf = v => OPENERS.find(o => o.name === String(v?.note || '').match(OPENER_TAG)?.[1]) || null;
+/* 今回の1枚目の形。登録した動画のメモ（1枚目の形:…）と、この端末の生成履歴を合わせて、使った回数の少ないほうを選ぶ。
+   同じ回数なら直前と反対の形にする（交互になる）。どちらもまだなら、疑問形から始める。 */
+function chooseOpener(history){
+  const rows = [], known = new Set();
+  state.videos.slice().sort((a,b) => postedTime(a)-postedTime(b)).forEach(v => {
+    const o = openerOf(v);
+    if (!o) return;
+    known.add(v.slug); rows.push(o.name);
+  });
+  history.recent.forEach(h => { if (h.opener && !known.has(h.slug) && OPENERS.some(o => o.name === h.opener)) rows.push(h.opener); });
+  const count = name => rows.filter(x => x === name).length;
+  const last = rows.at(-1);
+  return OPENERS.slice().sort((a,b) => count(a.name)-count(b.name) || (a.name === last) - (b.name === last))[0];
+}
 
 /* テーマと題材。題材は「一言そのもの」ではなく種で、制作するAIがその状況の中のいちばん具体的な一瞬を選ぶ。
    題材の番号は テーマの番号×10＋題材の番号（T011〜T208）で、記録に使う。
@@ -2980,7 +3024,12 @@ function stylePlan(mode, setting = 'photo'){
         hook:axis === '冒頭の掴み' ? null : exampleHook, ending:axis === '締めの誘導' ? null : exampleEnding },
       avoid:{ hook:axis === '冒頭の掴み' ? exampleHook?.name : null, ending:axis === '締めの誘導' ? exampleEnding?.name : null } });
     const themeFixed = pattern.topic.theme === example.v.theme;
-    return { mode:'refine', label:'手応えのある型を再検証', format:candidate.format, recipe, photo,
+    // 1枚目の形も参考回にそろえる。冒頭を変える回だけ、参考回と反対の形にする（記録がなければ、ふだんの選び方）。
+    const exampleOpener = openerOf(example.v);
+    const opener = axis === '冒頭の掴み'
+      ? (exampleOpener ? OPENERS.find(o => o !== exampleOpener) : chooseOpener(history))
+      : (exampleOpener || chooseOpener(history));
+    return { mode:'refine', label:'手応えのある型を再検証', format:candidate.format, recipe, photo, opener,
       brief:recipe ? recipeBrief(recipe, 1, photo) : '参考回の画風と構成を、コードで描く映像で再検証する。参考回と画風や作り方が違う場合は、その違いも記録する。',
       seconds:example.v.duration_sec ? `${example.v.duration_sec}秒前後` : '15〜20秒',
       axis, example, candidate, groups, pattern, hook:pattern.hook, theme:pattern.topic.theme, themes, themeFixed,
@@ -3002,7 +3051,7 @@ function stylePlan(mode, setting = 'photo'){
   const next = options.find(o => !avoided.some(f => f.endsWith('｜'+o.recipe.name)))
     || options.find(o => !lastFormat.endsWith('｜'+o.recipe.name)) || options[0];
   const pattern = choosePattern(history, { photo });
-  return { mode:'explore', label:'毎回ちがう型で作る', format:next.format, photo,
+  return { mode:'explore', label:'毎回ちがう型で作る', format:next.format, photo, opener:chooseOpener(history),
     brief:recipeBrief(next.recipe, next.round, photo), recipe:next.recipe,
     seconds:next.recipe.seconds, axis:'型の探索', round:next.round, groups,
     pattern, hook:pattern.hook, theme:pattern.topic.theme, themes, themeFixed:false,
@@ -3025,6 +3074,7 @@ function renderTestPlan(plan = experimentPlan()){
     <p class="text-xs mt-2">${esc(plan.reason)}</p>
     <p class="text-xs mt-2"><b>テーマ</b>：${esc(plan.theme)} ／ <b>題材</b>：${esc(p.topic.seed)}（場面：${esc(p.topic.area)}）</p>
     <p class="text-xs mt-2"><b>切り口</b>：${esc(p.angle.name)} ／ <b>最初の一言の型</b>：${esc(plan.hook?.name)}（${esc(plan.hook?.how)}）</p>
+    <p class="text-xs mt-2"><b>1枚目の形</b>：${esc(plan.opener?.name)}。疑問形と結果を伏せた言い切りを交互に作り、「このあと、どうなるの？」と思わせる形がどちらかを確かめます（下の「何が効いているか」の「1枚目の形」で比べられます）。</p>
     <p class="text-xs mt-2"><b>展開</b>：${esc(p.narr.name)} ／ <b>締め</b>：${esc(p.ending.name)} ／ <b>写るもの</b>：${esc(p.subj.name)}</p>
     <p class="text-xs mt-2"><b>作り方</b>：${esc(plan.opening.label)}。${esc(plan.opening.reason)}${photo ? ` 制作後は、映像の制作手法を「${esc(plan.opening.tool.label)}」にしてください。` : ''}</p>
     <p class="text-xs mt-2"><b>${photo ? '撮り方' : '画風'}</b>：${esc(plan.format)}。${esc(plan.brief)}</p>
@@ -3919,16 +3969,17 @@ const materialZipName = slug => String(slug).replace(/[^A-Za-z0-9_-]/g, '') + '_
 /* ChatGPT にも Gemini にも同じように頼む、素材の共通の決まり。all は「4つ」「4枚」。
    2026-12-11：伸びた回の2本は、店とエレベーターの前（家の外）だった。家の外の場面も選べるように、生活感の書き方を広げ、
    ほかの人は写さない（顔を作らせない・人の気配は音で足す）ことを足した。後ろ姿は、姿勢で行動が分かる大きさで写す。 */
-function materialCommonRules(r, subj, all){
+function materialCommonRules(r, subj, all, video = false){
   return [
     '- 場所と時間：【どこの、何時ごろか。部屋なら広さ・家具・窓の位置まで、家の外なら店・廊下・玄関先などの様子まで具体的に】',
     `- 撮り方：${r.look}`,
     `- 色：${r.palette}`,
-    `- 写るもの：${subj.ask}`,
+    // 動画（Gemini・2026-12-12〜）は4本を別々のチャットで作るので、「4つとも同じ」を「4本とも同じ」と書く。
+    `- 写るもの：${video ? subj.ask.replace(/4つ/g, all) : subj.ask}`,
     '- 実際に人が暮らしている日本の、ふつうの暮らしの生活感を出してください（住まいなら使いこんだ物・少しの散らかり・生活の跡。店や廊下など家の外なら、どこにでもある、ありふれた場所）。モデルルームや広告写真のように整えすぎないでください。',
     '- 家の外の場面でも、ほかの人は写さないでください（遠くの人影も）。人の気配は、あとで音で足します。',
     '- スマホやカメラでそのまま撮ったような自然な写りにしてください（その場にある光だけ、わずかなノイズ、ピントの外はぼける）。彩度・コントラスト・シャープさを上げすぎず、HDR風や、演出の強すぎる光にしないでください。',
-    `- 縦長（9:16）。できなければ縦長の2:3で。${all}とも同じ縦横比にしてください。`,
+    video ? '- 縦長（9:16）の動画にしてください。横長にはしないでください。' : `- 縦長（9:16）。できなければ縦長の2:3で。${all}とも同じ縦横比にしてください。`,
     '- 主役は画面の上のほう（上から15〜35%）か下のほう（上から60〜75%）に置き、真ん中（上から40〜57%）は模様の少ない落ち着いた所（無地に近い壁・床・暗がりなど）にしてください。あとで文字を重ねます。',
     '- 文字・数字・ロゴ・透かし・読める看板・読める画面は入れないでください（時計の文字盤や画面は、読めないくらいにぼかすか、写さない）。',
     '- 人の顔は写さないでください（横顔、鏡や画面に映った顔も）。',
@@ -3936,54 +3987,53 @@ function materialCommonRules(r, subj, all){
     '- 描かないもの：薬・お酒・刃物・ロープ・血や傷、高い所（屋上・ベランダの手すり・橋の上）・駅のホーム・線路・踏切、水の中へ入っていく画、暗がりに立つ人影、怖く見える画。',
   ];
 }
-/* Gemini（Nano Banana）で素材を作る回（2026-12-11〜）。2026-12-11 に Google の Gemini ヘルプで確かめたこと：
-   ・画像は Nano Banana が作る。1回の依頼で作れるのは4枚まで（Google AI Pro・Ultra は10枚まで）。作った画像の一部だけを直せる。
-   ・「短いループ GIF（約3秒）」も頼めるが、写真とは別の機能で、英語版のヘルプでは Google AI プランが要る。
-   ・作った画を zip にまとめる公式の機能はない（Gemini に zip を作らせても、仮のリンクになって落とせないという報告がある）。
-   はじめは ①写真4枚 ②GIF ③GIF の3回に分けて頼んでいたが、運営者から「4回に分けて出てきてコピペが4回いる」
-   「質問が返ってきたり『続き』と言われたりする」と言われた（2026-12-11）。
-   そこで、1回貼るだけで終わるよう、Gemini には写真4枚（1回の依頼の上限）だけを頼む。GIF と zip は頼まない。
-   動きは、同じ構図の写真1→写真2を受け取った側が溶かしてつなぎ、カメラと光で出す
-   （Nano Banana の直しは、直した所のほかがほとんど変わらないので、溶かしても二重に見えにくい）。 */
+/* Gemini で素材を作る回（2026-12-12〜 動画4本）。2026-12-12 に Google の Gemini ヘルプ（動画の作り方・使える量）で確かめたこと：
+   ・動画のモデルは、ヘルプでは「Gemini Omni 1.2 Flash」（ユーザーは Veo と呼んでいる）。1本3〜10秒（AI Ultra は15秒まで）。
+   ・できるまで数分かかり、そのあいだそのチャットは使えない（新しいチャットなら使える）。1回の依頼で何本作れるかは書かれていない。
+   ・文章だけで頼むと横長が既定。縦横比は作る前に選べる。参照に画像5枚・動画1本まで。音声は頼んだときだけ付く。
+   ・使える量は計算量で決まり、動画はいちばん多く使う（5時間ごとに戻り、週の上限まで）。個人は Google AI のプランが要る。18歳以上。
+   そこで、1本ごとに別のチャットで頼む指示文を4つ書かせる（同時に作れる）。チャットどうしは前の指示を見られないので、
+   場所・光・色・人の服は4つに同じ言葉で書かせる。12-11 までの Nano Banana の写真4枚は、写真が動かないのでやめた（ユーザーの希望）。 */
 function geminiRequestLines(plan){
   const r = plan.recipe, subj = plan.pattern.subj;
   return [
-    '## Geminiに頼む素材（1回目：Geminiに渡す指示文を書きます）',
-    '- 素材は、Gemini（Nano Banana）で作る写真4枚です。写真1＝冒頭の場面、写真2＝写真1と同じ構図で、動いているものだけが少し進んだ瞬間、写真3＝あいだの場面、写真4＝最後の場面（このあと光で小さな変化が起きる直前）。4枚とも、同じ場所・同じ時間帯・同じ光で撮った実写に見えるようにそろえます。',
-    '- 写真だけにする理由（2026-12-11に、Googleのヘルプ・発表と解説記事で確かめたこと）：こちらは、どの指示文も1回貼るだけで、聞き返しも「続き」もなく完了させたいからです。Geminiの写真（Nano Banana）は、1回の依頼で4枚まで作れます（Google AI Pro・Ultraは10枚まで）。いっぽうGIFは、写真とは別の動画のモデル（Gemini Omni）が作り、1つに数分かかって、そのあいだそのチャットは使えません（1回に1つずつ）。文章だけで頼んだGIFは横長になります。作った画をzipにまとめる機能もありません。そのため「GIFを4つ作ってzipに」は、Geminiの作りではできません。Geminiには、1回の依頼で写真4枚だけを頼みます。GIF・動画・zipは頼みません。',
-    '- 動きは、こちらで作ります：写真1から写真2へ溶かしてつなぎ、カメラの動きと光を足します。そのため、写真1と写真2の違いは、動いているもの1つだけにし、溶かしても二重に見えにくい変化を選びます（光の筋が伸びる・湯気が立つ・カーテンやドアのすきまが変わる・画面の明かりが点く・手が物に少し近づく など）。人が写る回は、2枚で姿勢をほとんど変えず、手先や頭の向きのような小さな所だけを進めます。',
-    '- 写真4の小さな変化（灯りがつく・差しこむ光が伸びる など。良くなりすぎない変化）は、こちらがコードの光で起こします。写真4は、その変化が起きる直前の画（消えている灯り、閉じかけのカーテンの窓辺 など）にします。',
-    `- 今回の写るものは「${subj.name}」です。${subj.how}。`,
-    '- 写真3は、展開の型に合わせた場面にします（同じ場所の別の物・別の角度・少し時間が進んだ様子）。',
-    '- 写真には文字を入れません（文字は動画の側で重ねます）。',
-    '- 下の形をそのまま使い、【】をすべて具体的な言葉で埋めてください。【】や「〜など」「AかB」のような選択肢を残すと、Geminiが聞き返してきます。',
-    '- Geminiに貼る指示文は、必ずコードブロック1つにまとめてください。分けたり、コードブロックの外に「次にこれを送ってください」のような追加の文を書いたりしないでください。こちらは1回コピーして、1回貼るだけにします。',
+    '## Geminiに頼む素材（1回目：Geminiに渡す指示文を4つ書きます）',
+    '- 素材は、Geminiの動画生成（こちらではVeoと呼んでいます。2026-12-12時点のGeminiのヘルプでのモデル名は Gemini Omni 1.2 Flash）で作る、実写に見える数秒の動画4本です。素材1＝冒頭の場面（0.0秒から3〜5秒）、素材2・素材3＝あいだの場面、素材4＝最後の場面（小さな変化が起きる瞬間）。4本とも、同じ場所・同じ時間帯・同じ光で撮った実写に見えるようにそろえます。',
+    '- 4つに分ける理由（2026-12-12に、GoogleのGeminiヘルプで確かめたこと）：Geminiの動画は、1本が3〜10秒で、できるまで数分かかり、そのあいだそのチャットは使えません。そのため、こちらは新しいチャットを4つ開き、1つのチャットに1本ずつ頼みます（4本を同時に作れます）。チャットどうしは、ほかのチャットの指示を見られません。4つの指示文は、どれもそれだけで分かるように、共通の部分（場所・時間・光・色・人の服や髪）を毎回そのまま全部書きます。言葉を少しでも変えると、4本の場所や人がばらばらになります。',
+    '- 文章だけで頼んだ動画は、横長が既定です。指示文に「縦長（9:16）」と書きます（こちらも、Geminiで縦横比を選べるときは縦長を選びます）。',
+    '- 動画の音声は、頼まなければ付きません。音はあとでこちらで作るので、音声は頼みません。',
+    '- 動きは、動画の中の本物の動きを使います。1本ごとに、1カットで、はっきり分かる動きを1つだけ決めて、具体的に書きます（何が・どこからどこへ・最初と最後で何が違うか）。カメラは固定か、手持ちのスマホのごく小さな揺れまでにします（大きく動くと、つないだときに酔います）。',
+    '- 動きの例（そのまま使わず、題材の場面に合わせて新しく考えます）：人が来て半歩さがる／しゃがんで棚の下の段に手を伸ばす／手がカップへ伸びて、触れる前に止まる／カーテンのすきまが少し開いて、床に光の筋が伸びる／ドアがゆっくり閉まり、廊下の光が細くなる。',
+    '- 素材1の動きは、最初の1秒で何が起きているか分かるものにし、最初のフレームはもう動きの途中にします（止まった画から始めない）。素材4は締めの場面で、小さなものがひとつだけ、ゆっくり変わる瞬間にします（灯りがつく・差しこむ光が伸びる・湯気が立つ など。良くなりすぎない変化・点滅なし）。',
+    '- 素材2・3は、展開の型に合わせた場面にします（同じ場所の別の物・別の角度・少し時間が進んだ様子）。1枚目の問いに半分だけ答える2枚目は、素材2の場面です。',
+    `- 今回の写るものは「${subj.name}」です。${subj.how}。${subj.body ? '4本とも同じ人に見えるよう、服の色と形・髪型を具体的に決めて、4つの指示文に同じ言葉で書きます。動画のAIは途中で人を振り向かせることがあるので、「最後まで顔をこちらに向けない」と必ず書きます。' : '人が写らない回は、物や光そのものが動く場面にします。'}`,
+    '- 動画には文字を入れません（文字は動画の側で重ねます）。',
+    '- 下の形を4つとも使い、【】をすべて具体的な言葉で埋めてください。【】や「〜など」「AかB」のような選択肢を残すと、Geminiが聞き返してきます。4つの指示文でちがうのは「■ この動画」の部分だけで、「■ 4本に共通」は4つとも一字一句同じにします。',
+    '- Geminiに貼る指示文は、1本につきコードブロック1つ、全部で4つにします。それぞれのコードブロックの直前に「素材1（冒頭）」「素材2」「素材3」「素材4（最後）」の見出しを1行だけ書き、それ以外の説明は入れません。こちらは、1つのコードブロックを1つのチャットに1回貼るだけにします。',
     '```',
-    '【この1回の返答で、写真4枚を全部作ってください】',
-    '質問・確認・提案・「このまま進めてよいですか」は要りません。書いていないことは、この指示文に合うように、あなたが決めて進めてください。4枚を、この1回の返答の中で続けて作ってください。1枚作るたびに止まったり、「続き」を求めたりしないでください。4枚は、それぞれ別の画像として出してください（1枚の画像に並べたコラージュやグリッドにしないでください）。GIF・動画・zipは作らないでください。',
+    '【この1回の返答で、動画を1本作ってください】',
+    '質問・確認・提案・「このまま進めてよいですか」は要りません。書いていないことは、この指示文に合うように、あなたが決めて進めてください。作るのは、この動画1本だけです（画像・GIF・別の案は作りません）。',
     '',
-    '縦長のショート動画に使う写真を4枚作ってください。4枚とも、同じ場所・同じ時間帯・同じ光・同じ色味で撮った、実写の写真に見える画にしてください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください。',
+    '縦長（9:16）の、実写の映像に見える短い動画を1本作ってください。長さは6秒前後で、1カット（途中でカットを割らず、場面も変えない）にしてください。音声は付けないでください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください。',
     '',
-    '■ 4枚に共通',
-    ...materialCommonRules(r, subj, '4枚'),
-    '- 2〜4枚目は、1枚目と同じ場所・同じ物・同じ服・同じ光に見えるように、1枚目をもとに作ってください。',
+    '■ 4本に共通（同じ場所の別の場面を、ほかのチャットで作ります）',
+    ...materialCommonRules(r, subj, '4本', true),
+    ...(subj.body ? ['- 人の見た目：【服の色と形・髪型を具体的に。4本とも同じ言葉で】'] : []),
+    '- カメラは三脚に固定するか、手で持ったスマホのごく小さな揺れまでにしてください。ズーム・パン・大きな移動はしないでください。',
+    '- 最初のフレームから動きがもう始まっているようにし、動きは最後まで自然につなげてください。途中で物の形や数が変わったり、別の物に変わったりしないようにしてください。',
+    ...(subj.body ? ['- 最後まで、顔をこちらに向けないでください（振り向かない・横顔にならない）。'] : []),
+    '- 字幕は入れないでください。',
     '',
-    '■ 写真1（動画の最初の場面）',
-    '- 場面：【1枚目の一言の場面。何が主役で、どんな動きの途中か】',
-    ...(subj.body ? [`- ${subj.body}が、画面に入っているようにしてください。`] : []),
-    '■ 写真2（写真1と同じ構図で、少しあとの瞬間）',
-    '- 写真1をもとに、構図・家具や物の位置と形・光の向き・人の服と姿勢はそのままにして、【動いているもの1つと、それがどこまで進むか】だけを変えた画にしてください。カメラは三脚に固定で、動かさないでください。',
-    '■ 写真3（あいだの場面）',
-    '- 場面：【2つ目の場面】',
-    '■ 写真4（最後の場面）',
-    '- 場面：【最後の場面。このあと光で小さな変化が起きる直前の様子】',
+    '■ この動画：【素材1（動画の最初の場面）／素材2（2つ目の場面）／素材3（3つ目の場面）／素材4（最後の場面）のうち、この指示文の1つだけを書く】',
+    '- 場面：【この動画の場面。何が主役で、どこに写っているか】',
+    '- 動き：【はっきり分かる動きを1つ。何が、どこからどこへ動くか。最初と最後で何が違うか】',
+    ...(subj.body ? [`- 最初のフレームから、${subj.body}が画面に入っているようにしてください（あとから画面に入ってくる動きにはしないでください）。`] : []),
     '',
     '■ 出し方',
-    '- 写真1→写真2→写真3→写真4の順に出してください。それぞれの画像の前に「写真1」のように番号を書いてください（画像の中には文字を入れません）。',
-    '- 4枚すべてを作ってください。回数の上限などで、どうしても4枚作れなかったときだけ、作れた分を出して終え、作れなかった写真の番号を1行で書いてください（「続き」を求めたり、質問したりしないでください）。',
-    '- 4枚を出したら、それで終わりです。最後に質問や提案は書かないでください。',
+    '- 動画を1本作ったら、それで終わりです。最後に質問や提案は書かないでください。',
+    '- 回数の上限などで作れなかったときだけ、作れなかったことを1行で書いて終えてください（質問しないでください）。',
     '```',
-    '- 1回目に返すもの（これだけ）：①決めた1枚目の一言 ②4枚の写真の場面を1行ずつ ③Geminiに貼る指示文（上の形の【】を埋めたもの・コードブロック1つだけ）④「Geminiでできた写真4枚をダウンロードして、4枚まとめてこの会話に添付してください（順番はばらばらでも構いません）。」の1行。',
+    '- 1回目に返すもの（これだけ）：①決めた1枚目の一言と1枚目の形 ②4本の動画の場面を1行ずつ ③Geminiに貼る指示文4つ（見出し1行＋コードブロック1つずつ。上の形の【】を埋めたもの）④「Geminiで新しいチャットを4つ開き、素材1〜4の指示文を1つずつ貼ってください。できた動画をダウンロードして、まとめてこの会話に添付してください（順番はばらばらでも構いません）。」の1行。',
     '',
   ];
 }
@@ -4056,19 +4106,21 @@ function photoUseLines(tool = MATERIAL_TOOLS.chatgpt){
   const fit = '3. 縦1080×1920に合わせます。縦横比を保ったまま画面を覆う大きさに拡大し（LANCZOS）、主役が切れない位置で切り取ります。カメラを動かすぶん、1割ほど大きくしておきます。写真の細かさを残すため、全体はぼかしません（GIFに減色の縞が見えるときだけ、半径1px以内で軽くぼかします）。';
   // 2026-12-11〜 どのやりとりも一発で終えるため、作り直しは頼まない。使えない素材は外し、残りで仕上げる。
   const reject = '2. 人の顔や、上の「描かないもの」が写っている所は、切り取りで外せるなら外して使い、外せない素材と、イラストや3DCGに見える素材は使いません。作り直しは頼まず、聞き返さずに、残りの素材を別の切り取り（寄り・引き）で使って最後まで作ります。外した素材は、記録用の1行のメモに書きます。使える素材が1つもないときだけ、作り始めずに素材をお願いしてください。';
-  /* Gemini の回（2026-12-11〜）は、写真4枚だけを受け取る。動きは写真1→写真2を溶かしてつなぎ、最後の変化はコードの光で起こす。 */
+  /* Gemini の回（2026-12-12〜）は、数秒の動画4本を受け取る。動きは動画の本物の動きを使い、使う区間を切り出してつなぐ。
+     写真の回のようにコードで揺らすと、動画のカメラの動きと二重になって酔うので、素材に動きがないときだけ足す。 */
   if (tool.key === 'gemini') return [
     '## 素材の使い方（2回目）',
-    '1. 素材を確かめます。Geminiの写真4枚が添付されます（ファイル名はGeminiがつけたもので、順番はばらばらのことがあります）。添付された画像（.png .jpg .jpeg .webp .gif）だけを使い、ほかのファイルは開かず、実行もしません。作業フォルダに保存するときは、ファイル名だけにします。どれが写真1〜4かは内容で決めます：同じ構図の2枚が写真1と写真2（動いているものが手前の段階にあるほうが写真1）、残りの2枚のうち最後の場面が写真4、もう1枚が写真3です。写真は RGB にします。',
-    reject+'画の中に誤って描かれた小さな読めない文字は、切り取りかぼかしで外せるなら外して使います。ただし、画の隅にGeminiの印（✦）が入っているときは、AIで作った画であることを示す印なので、消すための加工（塗りつぶし・ぼかし・描き直し）はしません（縦長にそろえる切り取りで画面の外に出るのは構いません）。',
-    fit,
-    '4. 写真1→写真2で、冒頭の動きを作ります。0.0秒は写真1から始め、0.3〜1.0秒のあいだに、0.4〜0.7秒かけて写真2へ溶かします（ゆっくり始まってゆっくり終わる曲線）。同じあいだにカメラを少し寄せ、手持ちの揺れも止めません。2枚の位置が少しずれているときは、動いていない所（壁や家具の角）で、平行移動と拡大縮小だけで合わせてから溶かします。体の一部が二重に見えるときは、溶かす時間を0.2秒まで縮めます。それでも二重に見えるときは写真2だけを使い、動きはカメラと光で出します（記録用の1行のメモに「写真1→2なし」と書きます）。',
-    '5. 写真4の小さな変化は、コードの光で起こします。最後のテロップが出てから、0.8〜1.5秒かけて、写真4に合う光の変化を1つだけ起こします（消えている灯りの所に電球色のにじみをゆっくり足す／窓から差しこむ光の筋を伸ばす／画面の明かりがゆっくり点く など）。明るさは0.5秒以上かけて変え、点滅させません。物・家具・人のような形のあるものは描き足しません。',
-    steady,
-    air,
-    '8. 4枚の色をそろえます。写真1を基準に、ほかの写真の明るさと色の平均・ばらつきを近づけます。そのあと全体に同じ仕上げをかけます：明るさ±2〜3の薄い粒（数枚を先に作り、3フレームごとに入れ替え）と、弱い周辺減光。彩度やシャープさは上げません。',
-    '9. 時間の割り当て：0.0秒から3〜5秒まで写真1→写真2（上の4。1枚目の一言も0.0秒から出す）。2.5〜3.2秒の最初の切り替えは、テロップだけを替えて写真2のまま続けて構いません。写真3が3〜5秒、最後の3〜5秒が写真4です。尺が余るときは、写真2か写真3を別の切り取り（寄り・引き）でもう1カット使います（同じ切り取りはくり返しません）。',
-    cuts,
+    '1. 素材を確かめます。Geminiで作った動画4本が添付されます（ファイル名はGeminiがつけたもので、順番はばらばらのことがあります）。添付された動画（.mp4 .mov .webm）と画像（.gif .png .jpg .jpeg .webp）だけを使い、ほかのファイルは開かず、実行もしません。作業フォルダに保存するときは、ファイル名だけにします。ffprobe で、長さ・縦横の大きさ・フレームレートを調べます。どれが素材1〜4かは、1回目に書いた4つの場面と見比べて、内容で決めます。GIFが添付されたときは、短い動画として同じように使います（'+readGif+'）',
+    reject+'画の中の小さな読めない文字や字幕は、切り取りかぼかしで外せるなら外して使います。ただし、画の隅にGeminiの印（✦）や、AIで作ったことを示す透かしが入っているときは、消すための加工（塗りつぶし・ぼかし・描き直し）はしません（縦長にそろえる切り取りで画面の外に出るのは構いません）。途中で人が振り向いて顔が見える・手や物の形が崩れる・別の物に変わる、のように不自然になる所は、その手前で切って使います。',
+    '3. 縦1080×1920に合わせます。縦長の動画は、縦横比を保ったまま画面を覆う大きさに拡大します（LANCZOS）。横長で届いた動画は、主役が入る縦長の範囲を切り出して拡大し、記録用の1行のメモに「横長→切り取り」と書きます。動画の細かさを残すため、全体はぼかしません。',
+    '4. 使う区間を選びます。各動画から、動きがはっきりしていて不自然な所のない、続いた3〜5秒を選びます。巻き戻し（逆再生）やループにはしません。速さは0.8〜1.2倍の範囲で変えて構いません。フレームレートは30fpsにそろえます（24fpsなどの動画は、ffmpeg の fps=30 で並べ直します。動きがぎこちないときだけ、となりのフレームを重ねて溶かします）。',
+    '5. 素材1は、1フレーム目から動いている区間を使い、いちばん目立つ動きが0.3〜1.0秒に来るよう、使い始める位置を選びます（動き出す前の止まった区間は飛ばします）。',
+    '6. 素材の動画にカメラの動きがほとんどないときだけ、今回の撮り方のカメラの動き（拡大率1.00〜1.06、ゆっくり始まってゆっくり止まる）を足して構いません。素材にもうカメラの動きや揺れがあるときは、揺れを足しません（二重に揺れて酔います）。',
+    air.replace('その写真にあるはずのもの', 'その場面にあるはずのもの'),
+    '8. 4本の色をそろえます。素材1の最初のフレームを基準に、ほかの動画の明るさと色の平均・ばらつきを近づけます（1本の中では同じ補正をかけ続け、フレームごとに変えません）。そのあと全体に同じ仕上げをかけます：明るさ±2〜3の薄い粒（数枚を先に作り、3フレームごとに入れ替え）と、弱い周辺減光。彩度やシャープさは上げません。',
+    '9. 時間の割り当て：0.0秒から3〜5秒まで素材1（1枚目の一言も0.0秒から出す）。2.5〜3.2秒の最初の切り替えは、テロップだけを替えて素材1のまま続けて構いません。素材2・3は各3〜5秒、最後の3〜5秒が素材4です。素材4の変化は、最後のテロップが出てから見えるように区間を選びます（動画の中で変化が見えにくいときだけ、コードの光でゆっくり足します）。尺が足りないときは、どれかの動画の別の区間を、別の切り取り（寄り・引き）でもう1カット使います（同じ区間はくり返しません）。',
+    '10. 素材の動画の音は使いません（音声トラックは捨て、音は上の「音」の章のとおりに作ります）。',
+    cuts.replace('10. ', '11. '),
     '',
   ];
   return [
@@ -4087,6 +4139,16 @@ function photoUseLines(tool = MATERIAL_TOOLS.chatgpt){
   ];
 }
 
+/* 1枚目の形の章（2026-12-12〜）。数字は OPENERS の上の注釈と同じ（チャンネルの新しい48本の1枚目を、0〜1秒のコマで読んだもの）。 */
+function openerPromptLines(opener){
+  return [
+    '- 2026-12-12の確認（チャンネルの新しい48本の1枚目を、動画の0〜1秒のコマで読みました）：いちばん伸びた「エレベーターの前で、半歩さがる。」（4,061回）の1枚目は「次のエレベーターにするつもりだった。」です。予定だけを言って、どうなったかを言わないので、見た人は「それで、どうしたの？」と続きを待ちます。「？」のある1枚目は、投稿から2日以上たった回では2本で、どちらも伸びました（「もういいの？」に頷き、立って食べる。1,955回／「火、消えてる？」と、もう聞けない。1,590回。どちらも、自分が言われた問い）。同じ「」の引用で始まっても、問いでない7本（「普段着でいいよ」「満腹」など）は919〜1,171回でした。',
+    '- 本数の少ない仮説なので、1枚目の形を「疑問形」と「結果を伏せた言い切り」の2つで交互に作り、どちらが伸びるかを確かめます。',
+    `- 今回の1枚目の形：${opener.name}。${opener.how}。`,
+    `- 例（このチャンネルの過去の1枚目。同じ言葉・同じ場面は使わない）：${opener.ex.map(x => '「'+x.replace(/（[^）]*）$/, '')+'」').join(' ')}`,
+  ];
+}
+
 function buildPrompt(plan = experimentPlan()){
   const cur = currentValues();
   const st = readStrategy();
@@ -4099,6 +4161,7 @@ function buildPrompt(plan = experimentPlan()){
   const dates = state.metrics.map(m => m.measured_on).filter(Boolean).sort();
   const p = plan.pattern;
   const hook = plan.hook || HOOK_TYPES[0];
+  const opener = plan.opener || OPENERS[0];   // 1枚目の形（2026-12-12〜）
   const theme = plan.theme || p.topic.theme;
   const styleName = plan.recipe?.name || plan.format.replace(/^[^｜]*｜/, '');
   // 実写の回（2026-11-12〜）は、ChatGPT（2026-12-11〜は Gemini も選べる）の実写の画像とGIFを素材にする。コードだけの回は、画風のとおりにコードで描く。
@@ -4111,16 +4174,16 @@ function buildPrompt(plan = experimentPlan()){
   L.push('企画案だけで終わらず、音入りのmp4を1本完成させ、ダウンロードできる形で渡してください。候補の動画を全部作る必要はありません。');
   if (photo) {
     L.push((gemini
-      ? '今回は、実写に見える映像で作ります。素材は、Gemini（Nano Banana）で作る実写の写真4枚です（写真1と写真2は同じ構図で、動きの前とあと）。素材はこちらがGeminiに1回の依頼で作ってもらい、4枚まとめてこの会話に添付します。'
+      ? '今回は、実写に見える映像で作ります。素材は、Geminiの動画生成（こちらではVeoと呼んでいます）で作る、実写に見える数秒の動画4本です（素材1＝冒頭、素材2・3＝あいだ、素材4＝最後）。Geminiは1回の依頼で動画を1本しか作れないので、こちらが4つのチャットで1本ずつ作り、4本まとめてこの会話に添付します。'
       : `今回は、実写に見える映像で作ります。素材は、ChatGPT（Images 2.6）で作る実写の写真のようなアニメーションGIF 2つ（冒頭と最後）と、同じ場所の写真2枚です。素材はこちらがChatGPTで作り、1つのzip（${materialZipName(slug)}）にまとめて、この会話に添付します（zipにできなかったときは、1つずつ添付します）。`)
-      + `あなたは、その素材を実際にカメラで撮った映像に見えるように動かし、文字と音をつけて、この会話で使えるコード実行環境（Python の numpy・Pillow と ffmpeg）でmp4にします。添付の素材のほかに、動画生成AI・画像生成AI・ダウンロードした素材は使いません。作り方は下の「${tool.name}に頼む素材」「作れる範囲」「素材の使い方」の章のとおりです。`);
+      + `あなたは、${gemini ? 'その動画から使う所を切り出してつなぎ' : 'その素材を実際にカメラで撮った映像に見えるように動かし'}、文字と音をつけて、この会話で使えるコード実行環境（Python の numpy・Pillow と ffmpeg）でmp4にします。添付の素材のほかに、動画生成AI・画像生成AI・ダウンロードした素材は使いません。作り方は下の「${tool.name}に頼む素材」「作れる範囲」「素材の使い方」の章のとおりです。`);
     L.push('');
     L.push('## 今回の進め方（2回に分けます）');
-    L.push(`1. 1回目（この指示文を受け取ったとき）：質問や確認はせずに、「いちばん大事なこと」の決め方で1枚目の一言を決め、場面を4つに割り、「${tool.name}に頼む素材」の章の形で、${tool.name}に渡す指示文を書いて止まってください。mp4・題名・説明文は、まだ作りません。`);
+    L.push(`1. 1回目（この指示文を受け取ったとき）：質問や確認はせずに、「いちばん大事なこと」の決め方で1枚目の一言を決め、場面を4つに割り、「${tool.name}に頼む素材」の章の形で、${gemini ? 'Geminiに渡す指示文を4つ（動画1本につき1つ）' : tool.name+'に渡す指示文を'}書いて止まってください。mp4・題名・説明文は、まだ作りません。`);
     L.push('2. 2回目（こちらが素材を添付したとき）：素材を確かめ、mp4を最後まで作ります。ここからは途中で聞き返さず、素材の作り直しも頼まないでください（足りない・使えない素材は、下の決まりのとおり残りで補います）。');
     L.push('- この指示文と一緒に素材が添付されていたら、1回目は飛ばします。その素材の場面に合う一言を同じ決め方で選び、そのまま最後まで作ります。');
     L.push(gemini
-      ? '- 写真が4枚そろわないとき：聞き返さずに、あるもので最後まで作ります。写真2がなければ、冒頭は写真1だけをカメラと光で動かします。写真3がなければ、写真1か写真4を別の切り取り（寄り・引き）で使います。記録用の1行のメモに、使った枚数（例「写真3」）を書きます。写真が1枚もないときだけ、作り始めずに写真をお願いしてください（実写に見える画を、コードで描くことはできません）。'
+      ? '- 動画が4本そろわないとき：聞き返さずに、あるもので最後まで作ります。素材2か素材3がなければ、ほかの動画の別の区間を、別の切り取り（寄り・引き）で使います。素材4がなければ、手元の動画のいちばん最後の区間に、コードの光で小さな変化をゆっくり起こします。素材1がなければ、残りの動画でいちばん動きのはっきりした区間を冒頭にします。記録用の1行のメモに、使った本数（例「動画3」）を書きます。動画が1本もないときだけ、作り始めずに動画をお願いしてください（実写に見える画を、コードで描くことはできません）。'
       : '- 素材が足りないとき：聞き返さずに、あるもので最後まで作ります。GIFが1つしかなければ、それを冒頭に使い、最後は写真をコードの光で変化させます。GIFがなく写真だけのときは、写真をコードで動かして作ります。記録用の1行のメモに、使った素材（例「GIF1・写真3」）を書きます。素材が1つもないときは作り始めず、素材をお願いしてください（実写に見える画を、コードで描くことはできません）。');
   } else L.push('映像も音も、この会話で使えるコード実行環境（Python の numpy・Pillow と ffmpeg）だけで作れる範囲で設計します。動画生成AI・画像生成AI・実写の素材は使いません。作り方は下の「作れる範囲」と「作り方」の章のとおりです。');
   L.push('');
@@ -4179,24 +4242,27 @@ function buildPrompt(plan = experimentPlan()){
   L.push('- 題材は「一言そのもの」ではなく種です。この状況の中で起きる、いちばん具体的な一瞬（何時ごろ、どこで、何を前にして、からだがどうなっているか）を選んでください。題材の文をそのまま1枚目や題名にしません。');
   L.push('');
   L.push('## いちばん大事なこと：最初の一言（0〜3秒）');
-  L.push('見る人は最初の1〜2秒で、指を止めるか流すかを決めます。0.0秒から画面にある1枚目の一言で、続きを見たくさせてください。');
+  L.push('見る人は最初の1〜2秒で、指を止めるか流すかを決めます。0.0秒から画面にある1枚目の一言で、「このあと、どうなるの？」と思わせてください。');
   const themeLine = plan.themeFixed ? '参考にする回と同じテーマです。'
     : p.learned?.active
       ? 'テーマは20個すべてを使い、型番つきの回で伸びたテーマを少し多めにまわします。直前の2本と同じテーマは続けません（同じテーマが続くと落ちました。2026-09-10の実測）。'
       : 'テーマは20個を順にまわし、直前の2本と同じテーマは続けません（同じテーマが続くと落ちました。2026-09-10の実測）。';
   L.push(`- 今回のテーマ：${theme}。${themeLine}`);
   if (plan.themes?.length) L.push(`- 参考（直近120日のテーマ別の再生の中央値。${p.learned?.active ? 'テーマの選び方には、この表ではなく上の「過去の実績から学んだこと」の重みだけを使います' : '次のテーマは、これでは決めません'}）：${plan.themes.map(t => `${t.theme} ${num(Math.round(t.med))}回（${t.n}本）`).join('／')}`);
+  L.push(...openerPromptLines(opener));
   L.push(`- 今回の一言の型：${hook.name}。${hook.how}。例（このチャンネルの過去の題名。同じ言葉は使わない）：${hook.ex.map(x => '「'+x+'」').join(' ')}`);
+  L.push('- 一言の型は「何を言うか」、1枚目の形は「文の形」です。一言の型の中身は守ったまま、文を今回の1枚目の形にします。');
   L.push('- 一言は、当事者が暮らしの中でやってしまう具体的な行動にします。場面は自分の部屋に限らず、店・廊下・エレベーターの前・食卓・玄関の外など、人のいる場所や、人とのやりとりの直後も選びます。見た人が「これ、私だ」と思えるものにします。主語を書かなくても「私」の話だと分かる言い切りにします。');
   // 2026-12-11の見直し（実写の回54本）から足した3つ。数字は上の「12月の見直し」に。
-  L.push('- 文の終わりは、体がしてしまう「目に見える行動」にします（〜さがる・〜しゃがむ・〜立って食べる・〜3枚撮る）。「〜できない・〜止まる・〜つもりだった・〜のまま」で終えず、できないことは、その代わりに体がしていることで言い切ります（「ゴミ袋を出せない」ではなく「ゴミ袋を廊下に置いて、部屋に戻る」）。今回の一言の型が「できていないこと」「〜つもりだった」「言えなかった一言」「そのまま認める」でも、型の言い方は守ったまま、画に写る行動をひとつ入れます。');
+  // 2026-12-12〜 1枚目の文は「1枚目の形」（疑問形／結果を伏せた言い切り）で終えてよい。行動は0.0秒の画で見せ、題名と2枚目からは行動で言い切る。
+  L.push('- 行動は、体がしてしまう「目に見える行動」にします（〜さがる・〜しゃがむ・〜立って食べる・〜3枚撮る）。1枚目の文は、今回の1枚目の形で終えて構いません（「〜？」「〜つもりだった。」）。そのときも、0.0秒の画では、体がその行動の途中にいるようにします。2枚目からのテロップと題名は、「〜できない・〜止まる・〜つもりだった・〜のまま」で終えず、できないことは、その代わりに体がしていることで言い切ります（「ゴミ袋を出せない」ではなく「ゴミ袋を廊下に置いて、部屋に戻る」）。今回の一言の型が「できていないこと」「〜つもりだった」「言えなかった一言」「そのまま認める」でも、型の言い方は守ったまま、画に写る行動をひとつ入れます。');
   L.push('- 説明がなくても、なぜそうするのかが見た人に分かる行動を選びます。診断のない人でも「自分もやる」と思えるくらい身近で、当事者にはもっと切実な行動が、いちばん広く届いています（人が来たら半歩さがる／明るすぎる店でしゃがむ／出かける前にコンロを撮る）。理由を知らないと意味が通じない行動（出口側の席を選ぶ、インターホンの夜にスタンドを下げる）は選びません。');
   L.push('- スマホ・パソコンの画面を、1枚目の一言や画の主役にしません。題材が連絡や返信のことでも、画面ではなく、そのときの体の行動で見せます（伏せたスマホから手を離して、台所へ行く など）。');
-  L.push('- 続きが気になる引っかかりを1つだけ入れます（なぜそうなるのか、このあとどうなるのか）。その答えや、ほんの少しの変化は最後の画で見せます。');
+  L.push('- 2枚目（2.5〜3.2秒の最初の切り替え）で、1枚目の問いに半分だけ答え、次の「どうなる？」を開きます（エレベーターの回：「次のエレベーターにするつもりだった。」→「9時02分、中に人。一歩、うしろへ。」→「9時06分、足音。壁ぎわへ寄る。」。時刻が進むたびに、次が気になります）。いちばんの答え（どうしたのか・ほんの少しの変化）は、最後の画で見せます。');
   L.push('- 15〜20字、1〜2行。1行目だけ読んでも意味が分かるところで改行します。');
-  L.push('- 使わない一言：景色や物のきれいさの描写だけ（「落ち葉が風に運ばれていく」「光がひとつずつ増えていく」）、比喩や抽象語だけ（時間・色・心）、「〜な日がある」のような気持ちの説明だけ（行動や物が見えない）、何が起きたかが画面の外にあって画だけでは分からない一言（インターホンが鳴った・通知が来た）、問いかけ、挨拶や前置き、「〜な人へ」「大丈夫」などの励まし、病名・診断名。');
+  L.push('- 使わない一言：景色や物のきれいさの描写だけ（「落ち葉が風に運ばれていく」「光がひとつずつ増えていく」）、比喩や抽象語だけ（時間・色・心）、「〜な日がある」のような気持ちの説明だけ（行動や物が見えない）、何が起きたかが画面の外にあって画だけでは分からない一言（インターホンが鳴った・通知が来た）、見ている人への問いかけ（「あなたも〜？」「〜ですか？」「眠れましたか」）、挨拶や前置き、「〜な人へ」「大丈夫」などの励まし、病名・診断名。');
   L.push('- 11/13〜12/11の題名でくり返した言葉（「足」7本、時刻で始める7本、「また」5本、「〜のに、」4本、「袋」3本）は、今回の題材や一言の型がそれを指していない限り、一言にも題名にも使いません（時刻で始めるのは、一言の型が「時刻と、できていないこと」の回だけ）。10月にくり返した物（カーテン・枕・時計・布団・伏せたスマホ・封筒・鉢植え・テレビ・鞄・洗濯物・洗い物・お茶）も、1枚目の主役にしません。');
-  L.push(`- 決め方：題材の中で起きる行動を5つ書き出し、①体がしてしまう目に見える行動で言い切れているか（できない・止まる で終わっていないか）②当事者が「私だ」と思い、診断のない人も「自分もやる」と思うか ③説明がなくても、なぜそうするのかが分かるか ④続きが気になるか ⑤下の「過去の題名」と同じ行動・同じ物・同じ言い回しになっていないか ⑥今回の${look}で、0.0秒に一目で分かる画にできるか（スマホの画面に頼っていないか）、の6点で採点して、いちばん高いものを今回の一言の型で1枚目にします（候補はこちらに渡さなくて構いません）。`);
+  L.push(`- 決め方：題材の中で起きる行動を5つ書き出し、①体がしてしまう目に見える行動が入っているか（文の終わりは今回の1枚目の形にし、できない・止まる で終えていないか）②当事者が「私だ」と思い、診断のない人も「自分もやる」と思うか ③説明がなくても、なぜそうするのかが分かるか ④「このあと、どうなる？」が浮かぶか（今回の1枚目の形になっていて、答えを1枚目で言っていないか） ⑤下の「過去の題名」と同じ行動・同じ物・同じ言い回しになっていないか ⑥今回の${look}で、0.0秒に一目で分かる画にできるか（スマホの画面に頼っていないか）、の6点で採点して、いちばん高いものを、今回の一言の型と1枚目の形で1枚目にします（候補はこちらに渡さなくて構いません）。`);
   L.push('- 1枚目の画は、その一言の場面そのものにします（冷めたお茶なら、湯気の消えたカップが画面の主役）。一言と画がずれると、どちらも伝わりません。');
   // 実写の回は、写るもの（人が写るか）に一言を合わせる。2026-11-14：体の状態を言う一言なのに、物しか写っていない回があった。
   if (photo) L.push(p.subj.body
@@ -4237,7 +4303,8 @@ function buildPrompt(plan = experimentPlan()){
   L.push(`- 尺の設計目安：${plan.seconds}。内容と読める速さから決めて、実際の書き出し秒数を記録してください。`);
   L.push('');
   L.push('## 構成（今回の展開と締め）');
-  L.push('- 1枚目（0.0〜約3秒）：上で決めた一言と、その場面。');
+  L.push(`- 1枚目（0.0〜約3秒）：上で決めた一言（1枚目の形：${opener.name}）と、その場面。答えはまだ見せません。`);
+  L.push('- 2枚目：1枚目の問いに半分だけ答え、次の「どうなる？」を開きます。');
   L.push(`- 2枚目から最後の手前まで：展開の型「${p.narr.name}」で進めます。${p.narr.how}。`);
   L.push(`- 切り口「${p.angle.name}」を、どこか1枚で言葉にします（${p.angle.how}）。説明しすぎず、説教・励まし・解決策の押しつけはしません。`);
   L.push(`- 最後：締めの型「${p.ending.name}」。${p.ending.how}。`);
@@ -4310,7 +4377,7 @@ function buildPrompt(plan = experimentPlan()){
   L.push('- 0.0秒の1フレーム目から、場面と1枚目のテロップの両方が写っていること。黒からのフェードイン・タイトルカード・ロゴから始めません。');
   L.push(photo
     ? (gemini
-      ? '- 0.0秒から画が動いていること（カメラのゆっくりした動きと手持ちの揺れ）。0.3〜1.0秒に、写真1から写真2へ溶かす動きが来るようにして、「なんだろう」を作ります（2026-11-15から。それまでは0.8〜1.5秒でした。最初の1秒で流されないための仮説です）。'
+      ? '- 0.0秒から画が動いていること（素材1の動画の中の動き）。0.3〜1.0秒に、素材1の中のいちばん目立つ動きが来るよう、使い始める位置を選んで、「なんだろう」を作ります（2026-11-15から。それまでは0.8〜1.5秒でした。最初の1秒で流されないための仮説です）。'
       : '- 0.0秒から画が動いていること（冒頭のGIFの動きと、カメラのゆっくりした動き）。0.3〜1.0秒に、GIFの中のいちばん目立つ動きが来るようにして、「なんだろう」を作ります（2026-11-15から。それまでは0.8〜1.5秒でした。最初の1秒で流されないための仮説です）。')
     : '- 0.0秒から画が動いていること（カメラがゆっくり動く、粒や光が揺れている、など）。0.3〜1.0秒に画の中で小さな出来事を1つ起こし、「なんだろう」を作ります（2026-11-15から。それまでは0.8〜1.5秒でした。最初の1秒で流されないための仮説です）。');
   L.push('- 1枚目の一言（上で決めたもの）は0.0秒から表示し、2.5〜3.2秒に最初の切り替え（テロップかカット）を置きます。');
@@ -4341,7 +4408,7 @@ function buildPrompt(plan = experimentPlan()){
   L.push('1. 先に秒ごとの絵コンテ（何が見えるか・カメラ・出来事・テロップ・音）を決めます。こちらには渡さなくて構いません。');
   if (photo) {
     L.push(gemini
-      ? '2. 写真は、先に1080×1920より1割大きい画像に整えて、メモリに持っておきます。色合わせと、写真1と写真2の位置合わせも、ここで済ませます。'
+      ? '2. 動画は、カットごとに使う区間（どの動画の何秒から何秒か・切り取る位置・色の補正の値）を先に決めておきます。書き出すときは、カットごとに ffmpeg で読み出しながら重ねます（数秒の動画でも、全部のフレームを先にメモリに持つと足りなくなります）。'
       : '2. 素材は、先に1080×1920より1割大きい画像（GIFはコマごと）に整えて、メモリに持っておきます。色合わせと、動いていない所のならしも、ここで済ませます。');
     L.push('3. 毎フレームは、整えた素材を切り取ってずらす・溶かす・光や粒を重ねるだけにします。光のにじみは、縮めた画像をぼかしてから拡大すると速く作れます。雨・ほこり・湯気など細かい物だけを毎フレーム描きます。');
   } else {
@@ -4371,19 +4438,21 @@ function buildPrompt(plan = experimentPlan()){
   L.push(`6. フレームごとの平均の明るさ（0〜255）で、となりのフレームとの差が12を超えるところがないか（点滅していないか${photo ? '。素材の切り替えで超えるときは、ディゾルブにする' : ''}）`);
   L.push('7. 文字の層だけ（透明の上に文字だけを描いたもの）で測って、テロップ3枚ぶんの文字の左端と右端の中心が 540±30px に入っているか');
   L.push('8. 日本語が□に化けていないか、最後のフレームに場面と文字が残っているか');
-  if (photo) L.push('9. 全編が添付の素材からできているか（物や人をコードで描き足していないか）。素材の切り替えに、黒や白だけのフレームがないか。写真の区間も、となりのフレームと画素の差があるか（止め絵になっていないか）');
+  if (photo) L.push(gemini
+    ? '9. 全編が添付の動画からできているか（物や人をコードで描き足していないか）。素材の切り替えに、黒や白だけのフレームがないか。人の顔が見えるフレームや、字幕・文字が残ったフレームがないか'
+    : '9. 全編が添付の素材からできているか（物や人をコードで描き足していないか）。素材の切り替えに、黒や白だけのフレームがないか。写真の区間も、となりのフレームと画素の差があるか（止め絵になっていないか）');
   L.push('');
   L.push('## 返してほしいもの');
   if (photo) L.push(`1回目は「${tool.name}に頼む素材」の章のものだけを返します。次の5つは、2回目にmp4ができたときに返してください。`);
   L.push('1. 完成した音入りのmp4を1本。ダウンロードリンクまたは保存先を示します。音だけ・音なし・絵コンテ・試しの書き出し・制作コードなどの別ファイルは不要です。');
-  L.push(`2. 題名を1つ。1枚目の一言と同じ場面を、当事者の行動の言い切りで書きます（本体13〜18字。2026-09-10の実測で、問いかけの題名3本は中央285回、言い切り31本は中央1,011回でした）。景色の描写・問いかけ・「〜な人へ」にせず、上の「過去の題名」と同じ行動・同じ物にしません。ハッシュタグは4個（#ショート と、テーマの言葉 #${p.topic.tag} を入れる）、全体で100文字以内。`);
+  L.push(`2. 題名を1つ。1枚目の一言と同じ場面を、当事者の行動の言い切りで書きます（本体13〜18字。2026-09-10の実測で、問いかけの題名3本は中央285回、言い切り31本は中央1,011回でした）。景色の描写・問いかけ・「〜な人へ」にせず、上の「過去の題名」と同じ行動・同じ物にしません。1枚目が疑問形の回でも、題名は疑問形にせず、1枚目の場面でしている行動を言い切ります（エレベーターの回は、1枚目が「次のエレベーターにするつもりだった。」、題名が「エレベーターの前で、半歩さがる。」）。ハッシュタグは4個（#ショート と、テーマの言葉 #${p.topic.tag} を入れる）、全体で100文字以内。`);
   // 2026-12-11〜 題名も説明文と同じく、毎回コードブロックで出させる（そのままコピーしてYouTubeに貼れるように）。
   L.push('   題名は毎回必ず、説明文と同じく、そのままコピーしてYouTubeの題名欄に貼れる形で出します：コードブロック1つに、ハッシュタグまで含めた題名の1行だけを入れます。「題名：」のような見出し・かぎかっこ・説明・別の案は、コードブロックの中に入れません。');
   L.push('3. 概要欄へ一度でコピーできる完成した説明文を1つ。題名とは別のコードブロック1つに、貼り付ける本文だけを入れます（見出しや説明はコードブロックの外へ）。動画の紹介・答えやすい問い・当事者本人が運営していること・星の海の案内を自然につなぎます。固定コメントは別に出しません。');
   L.push('   次の計測リンクを本文に1回、そのまま入れてください。URLやUTMのパラメータを変更せず、識別子の解説は貼り付け用の説明文に含めません。');
   L.push(url);
   L.push('4. 記録用の1行（下の形式）。___ のところだけを実際に作った内容で埋め、型番・テーマ・冒頭の掴み・形式・締めは、この行のまま変えないでください（こちらは、この1行をそのまま登録画面に貼ります）。「音」は「BGM＋効果音」「BGMのみ」「効果音のみ」のどれかで書き、「尺」は数字で書きます。');
-  L.push(`識別子: ${slug} ／ 型番: ${p.code} ／ テーマ: ${theme} ／ 冒頭の掴み: ${hook.name} ／ 音: ___ ／ 形式: ${plan.format} ／ 尺: ___（実測秒）／ 締め: ${p.ending.name} ／ 役割: ${role.role} ／ 今回変えたもの: ${plan.axis} ／ 制作手法: ${METHOD_TAGS[photo ? tool.method : 'other']} ／ メモ: ${plan.label}・題材「${p.topic.seed}」・切り口:${p.angle.name}・展開:${p.narr.name}・写るもの:${p.subj.name}・1枚目「___」・場面___・仮説___${photo ? (gemini ? '・素材:写真___' : '・素材:GIF___・写真___') : ''}${plan.example ? '・参考:'+plan.example.v.slug : ''}`);
+  L.push(`識別子: ${slug} ／ 型番: ${p.code} ／ テーマ: ${theme} ／ 冒頭の掴み: ${hook.name} ／ 音: ___ ／ 形式: ${plan.format} ／ 尺: ___（実測秒）／ 締め: ${p.ending.name} ／ 役割: ${role.role} ／ 今回変えたもの: ${plan.axis} ／ 制作手法: ${METHOD_TAGS[photo ? tool.method : 'other']} ／ メモ: ${plan.label}・題材「${p.topic.seed}」・切り口:${p.angle.name}・展開:${p.narr.name}・写るもの:${p.subj.name}・1枚目の形:${opener.name}・1枚目「___」・場面___・仮説___${photo ? (gemini ? '・素材:動画___' : '・素材:GIF___・写真___') : ''}${plan.example ? '・参考:'+plan.example.v.slug : ''}`);
   L.push(photo
     ? `   「動画」タブの「記録用の1行から入力する」に貼ると、各欄に入ります。「映像の制作手法」は「${tool.label}」になります。YouTubeのURLと投稿日時を登録しないと、投稿後日数をそろえて比較できません。`
     : '   「動画」タブの「記録用の1行から入力する」に貼ると、各欄に入ります。「映像の制作手法」は「コードだけ（GIF・Seedanceなし）」になります。YouTubeのURLと投稿日時を登録しないと、投稿後日数をそろえて比較できません。');
