@@ -916,6 +916,9 @@
         <label class="block text-xs">映像の制作手法
           <select id="vm-method" class="fld"><option value="unknown">未記録</option><option value="photo">ChatGPTの実写の画像とGIF</option><option value="veo">Geminiの実写の動画（Veo）</option><option value="gemini">Geminiの実写の写真（Nano Banana・12/11）</option><option value="gif">冒頭にChatGPTのGIF（イラスト）</option><option value="other">コードだけ（GIF・Seedanceなし）</option><option value="seedance">Seedanceを使用</option></select>
         </label>
+        <label class="block"><span class="block text-[11px] text-slate-500 mb-1">35歳未満の視聴者（%・任意）</span>
+          <input id="vm-young" type="number" inputmode="decimal" min="0" max="100" step="0.1" class="fld" placeholder="例 12.5">
+          <span class="block text-[10px] text-slate-500 mt-1 leading-relaxed">YouTube Studio でこの動画の「アナリティクス」→「視聴者」→年齢を開き、13〜17歳・18〜24歳・25〜34歳の割合を足した数。投稿から4日ほどたってから入れます（数字が出ないときは空のまま）。若い人に届いたかを、場面の世代ごとに比べます。</span></label>
         <label class="block"><span class="block text-[11px] text-slate-500 mb-1">メモ</span><textarea id="vm-note" rows="3" class="fld" placeholder="型番は【型:T011-A3-N2-S1】の形で残します"></textarea></label>
       </div>
     </details>
@@ -1060,6 +1063,8 @@ const AXES = [
   { key:'hook',    name:'冒頭の掴み',     of: s => s.v.hook_type },
   // 2026-12-12〜：メモの「1枚目の形:…」（疑問形／結果を伏せた言い切り）。記録のない回は入らない。
   { key:'opener',  name:'1枚目の形',      of: s => openerOf(s.v)?.name },
+  // 2026-12-12〜：メモの「場面の世代:…」（学生・20代／いつもの暮らし）。35歳未満の割合は youthComparison で別に比べる。
+  { key:'stage',   name:'場面の世代',     of: s => stageOf(s.v)?.name },
   { key:'audio',   name:'音',             of: s => s.v.audio_type },
   { key:'theme',   name:'テーマ',         of: s => s.v.theme },
   { key:'dur',     name:'尺',             of: s => durationBucket(s.v.duration_sec) },
@@ -1956,6 +1961,12 @@ const productionMethod = v => {
   return Object.keys(METHOD_TAGS).find(key => METHOD_TAGS[key] === tag) || 'unknown';
 };
 const stripMethod = note => note.replace(METHOD_TAG,'');
+/* 35歳未満の視聴者の割合（2026-12-12〜）。Studio の動画ごとの「視聴者」→年齢の 13〜17・18〜24・25〜34歳の合計を、運営者が手で入れる。
+   制作手法と同じく、列を足さずにメモの印（【35歳未満:12.5%】）で持つ。0〜100 の数だけを読む。 */
+const YOUNG_TAG = /【35歳未満:(\d{1,3}(?:\.\d+)?)%】\s*/;
+const youngShareOf = v => { const n = Number(String(v?.note || '').match(YOUNG_TAG)?.[1]); return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null; };
+const stripYoung = note => String(note || '').replace(new RegExp(YOUNG_TAG.source, 'g'), '');
+const withYoung = (note, value) => (value == null ? '' : `【35歳未満:${value}%】`) + stripYoung(note);
 const withMethod = (note, method) => ((Object.hasOwn(METHOD_TAGS, method) ? `【制作手法:${METHOD_TAGS[method]}】\n` : '') + stripMethod(note).trim()) || null;
 function validateStudy(study = {}){
   if (study.beforeEnd && (!validDay(study.beforeEnd) || study.beforeEnd > jstDay(Date.now()))) return '導入前の終了日は今日以前の有効な日付にしてください。';
@@ -2435,7 +2446,7 @@ const roundOf = format => Number(String(format || '').match(/^(?:探索|画風|�
 // 動画の「形式」欄の候補は、いまの撮り方・画風の1周目の名前から作る（名前を変えても食い違わない）。
 $('#dl-format').innerHTML = [...PHOTO_RECIPES.map(r => photoFormat(1, r.name)), ...EXPERIMENT_RECIPES.map(r => experimentFormat(1, r.name))]
   .map(f => `<option value="${esc(f)}">`).join('');
-// 生成した案の履歴。撮り方・画風の順番と、型番・テーマ・一言の型・締め・1枚目の形を残す（同じ題材をくり返さないため、200件まで）。
+// 生成した案の履歴。撮り方・画風の順番と、型番・テーマ・一言の型・締め・1枚目の形・場面の世代を残す（同じ題材をくり返さないため、200件まで）。
 // 11/12 までの履歴（v3）は型番がないので引き継がない。
 const PROMPT_HISTORY_KEY = 'sv-prompt-style-v4';
 const PROMPT_HISTORY_MAX = 200;
@@ -2455,7 +2466,8 @@ function readPromptHistory(){
     const recent = raw.recent.filter(x => x && typeof x.format === 'string' && typeof x.brief === 'string')
       .slice(-PROMPT_HISTORY_MAX).map(x => ({format:x.format.slice(0,200), brief:x.brief.slice(0,600), theme:text(x.theme,100), hook:text(x.hook,100),
         ending:text(x.ending,100), slug:text(x.slug,40), code:decodePattern(x.code)?.code || '',
-        opener:OPENERS.some(o => o.name === x.opener) ? x.opener : ''}));
+        opener:OPENERS.some(o => o.name === x.opener) ? x.opener : '',
+        stage:LIFE_STAGES.some(o => o.name === x.stage) ? x.stage : ''}));
     return promptHistoryMemory = { rounds, recent };
   } catch { promptHistoryStorageFailed = true; return promptHistoryMemory; }
 }
@@ -2463,7 +2475,7 @@ function rememberPrompt(plan){
   const history = readPromptHistory();
   if (plan.recipe && plan.mode === 'explore') history.rounds[plan.recipe.name] = Math.max(history.rounds[plan.recipe.name] || 0, plan.round);
   history.recent = [...history.recent, {format:plan.format, brief:String(plan.brief).slice(0,600), theme:plan.theme || '', hook:plan.hook?.name || '',
-    ending:plan.pattern?.ending.name || '', slug:nextSlug(), code:plan.pattern?.code || '', opener:plan.opener?.name || ''}].slice(-PROMPT_HISTORY_MAX);
+    ending:plan.pattern?.ending.name || '', slug:nextSlug(), code:plan.pattern?.code || '', opener:plan.opener?.name || '', stage:plan.stage?.name || ''}].slice(-PROMPT_HISTORY_MAX);
   promptHistoryMemory = history;
   try { localStorage.setItem(PROMPT_HISTORY_KEY, JSON.stringify(history)); promptHistoryStorageFailed = false; }
   catch { promptHistoryStorageFailed = true; }
@@ -2534,6 +2546,27 @@ const OPENERS = [
     how:'「？」は使いません。予定・決心・動き出す直前の状況だけを言い切り、そのあとどうしたか（結果）は言いません。見た人が「それで、どうしたの？」と続きを待つ形にします',
     ex:['次のエレベーターにするつもりだった。（4,061回。題名は「エレベーターの前で、半歩さがる。」）'] },
 ];
+/* 場面の世代（2026-12-12〜）。運営者の YouTube Studio では、見ている人がほとんど40歳以上だった。若い人（10代後半〜30代前半）にも届けたい。
+   12-12 に新しい48本の題名を読むと、学校・バイト先・就活・働きはじめ・一人暮らしを始めたばかり、の場面は1本もなく、
+   職場・家族・実家・通院・台所が中心で、写る人は「年齢や性別を強く感じさせない大人」と頼んでいた。
+   見る人は画に写る人・場所・物で「自分の話か」を決めるので、それが40代以上に寄っているのではないか（仮説）。
+   そこで、場面を学生・20代の暮らしに置きかえる回を、3本に2本の割合で作る（weight 2：1）。若い人に届いたかは、
+   動画ごとの「35歳未満の視聴者の割合」（Studio の値を手で記録）で比べる。名前はメモの「場面の世代:…」に記録するので変えない。
+   1枚目の形（OPENERS）は周期2、場面の世代は周期3なので、2つがいつも同じ組になることはない（どちらが効いたか分けられる）。 */
+const LIFE_STAGES = [
+  { key:'young', name:'学生・20代', weight:2 },
+  { key:'usual', name:'いつもの暮らし', weight:1 },
+];
+const STAGE_TAG = /場面の世代[:：]\s*(学生・20代|いつもの暮らし)/;
+const stageOf = v => LIFE_STAGES.find(x => x.name === String(v?.note || '').match(STAGE_TAG)?.[1]) || null;
+// 登録した動画のメモと、この端末の生成履歴を合わせて、「使った回数÷重み」の少ないほうを選ぶ（同じなら重いほう＝学生・20代）。
+function chooseStage(history){
+  const rows = [], known = new Set();
+  state.videos.forEach(v => { const x = stageOf(v); if (x) { known.add(v.slug); rows.push(x.name); } });
+  history.recent.forEach(h => { if (h.stage && !known.has(h.slug) && LIFE_STAGES.some(x => x.name === h.stage)) rows.push(h.stage); });
+  const load = x => (rows.filter(r => r === x.name).length + 1) / x.weight;
+  return LIFE_STAGES.slice().sort((a,b) => load(a)-load(b) || b.weight-a.weight)[0];
+}
 const OPENER_TAG = /1枚目の形[:：]\s*(疑問形|結果を伏せた言い切り)/;
 const openerOf = v => OPENERS.find(o => o.name === String(v?.note || '').match(OPENER_TAG)?.[1]) || null;
 /* 今回の1枚目の形。登録した動画のメモ（1枚目の形:…）と、この端末の生成履歴を合わせて、使った回数の少ないほうを選ぶ。
@@ -3029,7 +3062,8 @@ function stylePlan(mode, setting = 'photo'){
     const opener = axis === '冒頭の掴み'
       ? (exampleOpener ? OPENERS.find(o => o !== exampleOpener) : chooseOpener(history))
       : (exampleOpener || chooseOpener(history));
-    return { mode:'refine', label:'手応えのある型を再検証', format:candidate.format, recipe, photo, opener,
+    const stage = stageOf(example.v) || chooseStage(history);   // 場面の世代も参考回にそろえる
+    return { mode:'refine', label:'手応えのある型を再検証', format:candidate.format, recipe, photo, opener, stage,
       brief:recipe ? recipeBrief(recipe, 1, photo) : '参考回の画風と構成を、コードで描く映像で再検証する。参考回と画風や作り方が違う場合は、その違いも記録する。',
       seconds:example.v.duration_sec ? `${example.v.duration_sec}秒前後` : '15〜20秒',
       axis, example, candidate, groups, pattern, hook:pattern.hook, theme:pattern.topic.theme, themes, themeFixed,
@@ -3051,7 +3085,7 @@ function stylePlan(mode, setting = 'photo'){
   const next = options.find(o => !avoided.some(f => f.endsWith('｜'+o.recipe.name)))
     || options.find(o => !lastFormat.endsWith('｜'+o.recipe.name)) || options[0];
   const pattern = choosePattern(history, { photo });
-  return { mode:'explore', label:'毎回ちがう型で作る', format:next.format, photo, opener:chooseOpener(history),
+  return { mode:'explore', label:'毎回ちがう型で作る', format:next.format, photo, opener:chooseOpener(history), stage:chooseStage(history),
     brief:recipeBrief(next.recipe, next.round, photo), recipe:next.recipe,
     seconds:next.recipe.seconds, axis:'型の探索', round:next.round, groups,
     pattern, hook:pattern.hook, theme:pattern.topic.theme, themes, themeFixed:false,
@@ -3074,6 +3108,7 @@ function renderTestPlan(plan = experimentPlan()){
     <p class="text-xs mt-2">${esc(plan.reason)}</p>
     <p class="text-xs mt-2"><b>テーマ</b>：${esc(plan.theme)} ／ <b>題材</b>：${esc(p.topic.seed)}（場面：${esc(p.topic.area)}）</p>
     <p class="text-xs mt-2"><b>切り口</b>：${esc(p.angle.name)} ／ <b>最初の一言の型</b>：${esc(plan.hook?.name)}（${esc(plan.hook?.how)}）</p>
+    <p class="text-xs mt-2"><b>場面の世代</b>：${esc(plan.stage?.name)}。若い人にも届くよう、学生・20代の暮らしの場面を3本に2本の割合で作ります。${esc(youthText(youthComparison()))}。動画の編集画面の「35歳未満の視聴者」に Studio の値を入れると、ここで比べられます。</p>
     <p class="text-xs mt-2"><b>1枚目の形</b>：${esc(plan.opener?.name)}。疑問形と結果を伏せた言い切りを交互に作り、「このあと、どうなるの？」と思わせる形がどちらかを確かめます（下の「何が効いているか」の「1枚目の形」で比べられます）。</p>
     <p class="text-xs mt-2"><b>展開</b>：${esc(p.narr.name)} ／ <b>締め</b>：${esc(p.ending.name)} ／ <b>写るもの</b>：${esc(p.subj.name)}</p>
     <p class="text-xs mt-2"><b>作り方</b>：${esc(plan.opening.label)}。${esc(plan.opening.reason)}${photo ? ` 制作後は、映像の制作手法を「${esc(plan.opening.tool.label)}」にしてください。` : ''}</p>
@@ -3482,7 +3517,9 @@ function openVideo(id){
   $('#vm-cta').value = v?.cta_type || '';
   $('#vm-date').value = v?.produced_on || todayStr();
   $('#vm-method').value = productionMethod(v);
-  $('#vm-note').value = stripMethod(v?.note || '');
+  // 35歳未満の視聴者は、メモの印から専用の欄に出す（メモ欄には印を出さない）。
+  $('#vm-young').value = youngShareOf(v) ?? '';
+  $('#vm-note').value = stripYoung(stripMethod(v?.note || ''));
   // 役割と「今回変えたもの」は列がある時だけ。無いまま入れさせると、保存で消えたように見えます。
   $('#vm-role').value  = v?.role || '';
   $('#vm-axis').value  = v?.test_axis || '';
@@ -3503,12 +3540,16 @@ function openVideo(id){
 $('#vm-save').addEventListener('click', async () => {
   const slug = $('#vm-slug').value.trim(), title = $('#vm-title-in').value.trim();
   if (!slug || !title){ return failVm({ message:'識別子とタイトルは必要です。' }); }
+  // 35歳未満の視聴者：空なら記録しない。0〜100 の数（小数1桁まで）だけを受け付ける。
+  const youngRaw = $('#vm-young').value.trim();
+  const young = youngRaw === '' ? null : Number(youngRaw);
+  if (young != null && !(Number.isFinite(young) && young >= 0 && young <= 100)) return failVm({ message:'35歳未満の視聴者は、0〜100の数で入れてください。' });
   const payload = { slug, title,
     theme: $('#vm-theme').value.trim()||null, hook_type: $('#vm-hook').value.trim()||null,
     format: $('#vm-format').value.trim()||null,
     duration_sec: $('#vm-dur').value ? Number($('#vm-dur').value) : null,
     cta_type: $('#vm-cta').value.trim()||null, produced_on: $('#vm-date').value||null,
-    note: withMethod($('#vm-note').value, $('#vm-method').value) };
+    note: withMethod(withYoung($('#vm-note').value, young == null ? null : Math.round(young*10)/10), $('#vm-method').value) };
   if (state.hasStrategy){
     payload.role       = $('#vm-role').value || null;
     payload.test_axis  = $('#vm-axis').value || null;
@@ -3843,6 +3884,8 @@ function promptLineOf(s){
   if (s.v.audio_type) bits.push(`音:${s.v.audio_type}`);
   if (s.v.role)      bits.push(`役割:${s.v.role}`);
   if (s.v.test_axis) bits.push(`変えた点:${s.v.test_axis}`);
+  if (youngShareOf(s.v) != null) bits.push(`35歳未満の視聴者${dec(youngShareOf(s.v),1)}%`);
+  if (stageOf(s.v)) bits.push(`場面の世代:${stageOf(s.v).name}`);
   if (s.postedAt){
     const d = new Date(s.postedAt);
     bits.push(`${d.getMonth()+1}/${d.getDate()}(${WEEKDAYS[d.getDay()]}) ${String(d.getHours()).padStart(2,'0')}時`);
@@ -3969,13 +4012,16 @@ const materialZipName = slug => String(slug).replace(/[^A-Za-z0-9_-]/g, '') + '_
 /* ChatGPT にも Gemini にも同じように頼む、素材の共通の決まり。all は「4つ」「4枚」。
    2026-12-11：伸びた回の2本は、店とエレベーターの前（家の外）だった。家の外の場面も選べるように、生活感の書き方を広げ、
    ほかの人は写さない（顔を作らせない・人の気配は音で足す）ことを足した。後ろ姿は、姿勢で行動が分かる大きさで写す。 */
-function materialCommonRules(r, subj, all, video = false){
+function materialCommonRules(r, subj, all, video = false, stage = null){
+  const young = stage?.key === 'young';
   return [
     '- 場所と時間：【どこの、何時ごろか。部屋なら広さ・家具・窓の位置まで、家の外なら店・廊下・玄関先などの様子まで具体的に】',
     `- 撮り方：${r.look}`,
     `- 色：${r.palette}`,
     // 動画（Gemini・2026-12-12〜）は4本を別々のチャットで作るので、「4つとも同じ」を「4本とも同じ」と書く。
-    `- 写るもの：${video ? subj.ask.replace(/4つ/g, all) : subj.ask}`,
+    `- 写るもの：${(video ? subj.ask.replace(/4つ/g, all) : subj.ask).replace('年齢や性別を強く感じさせない大人', young ? '20代前半に見える人（性別は強く感じさせない）' : '年齢や性別を強く感じさせない大人')}`,
+    // 学生・20代の回（2026-12-12〜）は、写る人と場所・物で世代を見せる。
+    ...(young ? ['- 写る人と場所の世代：【20代前半の暮らしに見える場所と物、写る人がいるなら服・髪型・持ち物。和室・こたつのような年配の暮らしに見える物は主役にしない】'] : []),
     '- 実際に人が暮らしている日本の、ふつうの暮らしの生活感を出してください（住まいなら使いこんだ物・少しの散らかり・生活の跡。店や廊下など家の外なら、どこにでもある、ありふれた場所）。モデルルームや広告写真のように整えすぎないでください。',
     '- 家の外の場面でも、ほかの人は写さないでください（遠くの人影も）。人の気配は、あとで音で足します。',
     '- スマホやカメラでそのまま撮ったような自然な写りにしてください（その場にある光だけ、わずかなノイズ、ピントの外はぼける）。彩度・コントラスト・シャープさを上げすぎず、HDR風や、演出の強すぎる光にしないでください。',
@@ -4017,7 +4063,7 @@ function geminiRequestLines(plan){
     '縦長（9:16）の、実写の映像に見える短い動画を1本作ってください。長さは6秒前後で、1カット（途中でカットを割らず、場面も変えない）にしてください。音声は付けないでください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください。',
     '',
     '■ 4本に共通（同じ場所の別の場面を、ほかのチャットで作ります）',
-    ...materialCommonRules(r, subj, '4本', true),
+    ...materialCommonRules(r, subj, '4本', true, plan.stage),
     ...(subj.body ? ['- 人の見た目：【服の色と形・髪型を具体的に。4本とも同じ言葉で】'] : []),
     '- カメラは三脚に固定するか、手で持ったスマホのごく小さな揺れまでにしてください。ズーム・パン・大きな移動はしないでください。',
     '- 最初のフレームから動きがもう始まっているようにし、動きは最後まで自然につなげてください。途中で物の形や数が変わったり、別の物に変わったりしないようにしてください。',
@@ -4060,7 +4106,7 @@ function photoRequestLines(plan, slug){
     '4つとも、同じ場所・同じ時間帯・同じ光・同じ色味で撮った、実写の写真に見える画にしてください。イラスト・アニメ・絵画・3DCGの見た目にはしないでください。',
     '',
     '■ 4つに共通',
-    ...materialCommonRules(r, subj, '4つ'),
+    ...materialCommonRules(r, subj, '4つ', false, plan.stage),
     '',
     '■ 素材1：アニメーションGIF（動画の最初の3〜4秒）',
     '- 場面：【1枚目の一言の場面。何が主役か】',
@@ -4139,6 +4185,42 @@ function photoUseLines(tool = MATERIAL_TOOLS.chatgpt){
   ];
 }
 
+/* 若い人に届いたか（2026-12-12〜）。動画ごとに記録した「35歳未満の視聴者の割合」の中央値を、場面の世代ごとに出す。
+   場面の世代を決める前の回（印なし）も、記録があれば比べる相手として出す。記録のない回は数えない（0とは扱わない）。 */
+function youthComparison(){
+  const rows = state.videos.map(v => ({ v, share:youngShareOf(v), stage:stageOf(v) })).filter(x => x.share != null);
+  const of = list => ({ n:list.length, med:list.length ? median(list.map(x => x.share)) : null });
+  return { young:of(rows.filter(x => x.stage?.key === 'young')), usual:of(rows.filter(x => x.stage?.key === 'usual')),
+    before:of(rows.filter(x => !x.stage)), total:rows.length };
+}
+function youthText(c){
+  const cell = x => x.n ? `${dec(x.med,1)}%（${x.n}本）` : '—（0本）';
+  return `35歳未満の視聴者の割合（Studio の記録・動画別の中央値）：学生・20代の場面の回 ${cell(c.young)}／いつもの暮らしの回 ${cell(c.usual)}／場面の世代を決める前の回 ${cell(c.before)}`;
+}
+/* 場面の世代の章。学生・20代の回は、題材の状況を学生か働きはじめの20代の暮らしに置きかえ、場所・物・服・言葉・ハッシュタグで世代を見せる。
+   いつもの暮らしの回は、比べる相手なので、これまでどおりに作る。どちらの回も「このあと、どうなる？」の1枚目は同じ。 */
+function stageLines(stage, photo){
+  const c = youthComparison();
+  const L = [`## 若い世代にも届ける（今回の場面の世代：${stage.name}）`,
+    '- 2026-12-12時点で、このチャンネルを見ている人は、ほとんどが40歳以上です（運営者がYouTube Studioで確認）。10代後半〜30代前半の若い人にも届けたいと考えています。',
+    '- 確かめたこと：2026-12-12に読んだ新しい48本の題名には、学校・バイト先・就活・働きはじめ・一人暮らしを始めたばかり、の場面が1本もありませんでした。場面は職場・家族・実家・通院・台所が中心で、写る人は「年齢や性別を強く感じさせない大人」と頼んでいました。見る人は、画に写る人・場所・物で「自分の話だ」と決めるので、それが40代以上に寄っているのではないか、と見ています（仮説）。',
+    '- そこで、場面の世代を「学生・20代」と「いつもの暮らし」に分け、学生・20代を3本に2本の割合で作り、35歳未満の視聴者の割合と再生がどう変わるかを確かめます。「このあと、どうなる？」の1枚目の形は、どちらの回でも同じです。',
+    `- ${c.total ? youthText(c) : '35歳未満の視聴者の割合は、まだ記録がありません。'}`];
+  if (stage.key !== 'young') {
+    L.push('- 今回は「いつもの暮らし」です。比べるための回なので、世代を決めずに、これまでどおり題材のとおりの場面で作ります。');
+    return L;
+  }
+  L.push('- 今回は「学生・20代」です。次のとおりに作ります：',
+    '  ・題材の状況を、大学・専門学校の学生か、働きはじめて1〜3年目の20代の暮らしの中で起きる場面に置きかえます（例：職場→バイト先・ゼミ・新人研修／家族→実家暮らしの20代か、一人暮らしを始めたばかりの子の側／通院→学校やバイト帰りの通院／休職→新卒1年目の休職／店→コンビニ・ドラッグストア）。題材の気持ちと、体がしてしまう行動の芯は変えません。',
+    '  ・場所と物：1Kのワンルーム（ベッド・ローテーブル・白い壁）、学校の廊下や教室のうしろ、学食、バイト先のバックヤード、コンビニ、駅前の通り（駅のホームや線路は写さない）など。物は、ワイヤレスイヤホン・トートバッグ・リュック・ノートパソコン・コンビニの袋・学生証や社員証のケース など、20代の持ち物にします。和室・こたつ・ちゃぶ台・仏壇のような、年配の暮らしに見える物は主役にしません。',
+    photo ? '  ・写る人（人が写る回だけ）：服・髪型・持ち物で20代前半に見える人にします（パーカー・スウェット・オーバーサイズのシャツ・スニーカー など）。顔は写しません。素材の指示文の「写る人と場所の世代」に、このことを具体的に書きます。'
+      : '  ・人は描かないので、世代は場所と物で見せます。',
+    '  ・言葉：20代がふだん使う、短い話し言葉にします。若者言葉や流行語を無理に入れたり、若い人をからかったり、説教したりはしません。',
+    '  ・行動：若い人が見ても、40代以上が見ても「これ、私だ」と思える、体がしてしまう行動にします（世代は、場所・物・服で見せ、行動そのものは世代を問わないものにします）。',
+    '  ・題名のハッシュタグ4個のうち1個は、場面の世代が分かる言葉にします（#大学生 #社会人1年目 #一人暮らし #20代 から、場面に合う1つ）。#ショート とテーマの言葉は残します。');
+  return L;
+}
+
 /* 1枚目の形の章（2026-12-12〜）。数字は OPENERS の上の注釈と同じ（チャンネルの新しい48本の1枚目を、0〜1秒のコマで読んだもの）。 */
 function openerPromptLines(opener){
   return [
@@ -4162,6 +4244,7 @@ function buildPrompt(plan = experimentPlan()){
   const p = plan.pattern;
   const hook = plan.hook || HOOK_TYPES[0];
   const opener = plan.opener || OPENERS[0];   // 1枚目の形（2026-12-12〜）
+  const stage = plan.stage || LIFE_STAGES[1];   // 場面の世代（2026-12-12〜）。決まっていないときは、これまでどおりの場面
   const theme = plan.theme || p.topic.theme;
   const styleName = plan.recipe?.name || plan.format.replace(/^[^｜]*｜/, '');
   // 実写の回（2026-11-12〜）は、ChatGPT（2026-12-11〜は Gemini も選べる）の実写の画像とGIFを素材にする。コードだけの回は、画風のとおりにコードで描く。
@@ -4240,6 +4323,9 @@ function buildPrompt(plan = experimentPlan()){
   L.push(`- 写るもの：${p.subj.name}。${p.subj.how}`);
   L.push(`- これまでに型を決めた回は${num(p.tried)}本で、題材は${TOPICS.length}個のうち${p.topicsUsed}個を使いました。今回の題材は、まだ使った回数がいちばん少ないものです。`);
   L.push('- 題材は「一言そのもの」ではなく種です。この状況の中で起きる、いちばん具体的な一瞬（何時ごろ、どこで、何を前にして、からだがどうなっているか）を選んでください。題材の文をそのまま1枚目や題名にしません。');
+  L.push(`- 場面の世代：${stage.name}（下の「若い世代にも届ける」の章のとおり）`);
+  L.push('');
+  L.push(...stageLines(stage, photo));
   L.push('');
   L.push('## いちばん大事なこと：最初の一言（0〜3秒）');
   L.push('見る人は最初の1〜2秒で、指を止めるか流すかを決めます。0.0秒から画面にある1枚目の一言で、「このあと、どうなるの？」と思わせてください。');
@@ -4445,14 +4531,14 @@ function buildPrompt(plan = experimentPlan()){
   L.push('## 返してほしいもの');
   if (photo) L.push(`1回目は「${tool.name}に頼む素材」の章のものだけを返します。次の5つは、2回目にmp4ができたときに返してください。`);
   L.push('1. 完成した音入りのmp4を1本。ダウンロードリンクまたは保存先を示します。音だけ・音なし・絵コンテ・試しの書き出し・制作コードなどの別ファイルは不要です。');
-  L.push(`2. 題名を1つ。1枚目の一言と同じ場面を、当事者の行動の言い切りで書きます（本体13〜18字。2026-09-10の実測で、問いかけの題名3本は中央285回、言い切り31本は中央1,011回でした）。景色の描写・問いかけ・「〜な人へ」にせず、上の「過去の題名」と同じ行動・同じ物にしません。1枚目が疑問形の回でも、題名は疑問形にせず、1枚目の場面でしている行動を言い切ります（エレベーターの回は、1枚目が「次のエレベーターにするつもりだった。」、題名が「エレベーターの前で、半歩さがる。」）。ハッシュタグは4個（#ショート と、テーマの言葉 #${p.topic.tag} を入れる）、全体で100文字以内。`);
+  L.push(`2. 題名を1つ。1枚目の一言と同じ場面を、当事者の行動の言い切りで書きます（本体13〜18字。2026-09-10の実測で、問いかけの題名3本は中央285回、言い切り31本は中央1,011回でした）。景色の描写・問いかけ・「〜な人へ」にせず、上の「過去の題名」と同じ行動・同じ物にしません。1枚目が疑問形の回でも、題名は疑問形にせず、1枚目の場面でしている行動を言い切ります（エレベーターの回は、1枚目が「次のエレベーターにするつもりだった。」、題名が「エレベーターの前で、半歩さがる。」）。ハッシュタグは4個（#ショート と、テーマの言葉 #${p.topic.tag} を入れる${stage.key === 'young' ? '。今回は、残りのうち1個を場面の世代が分かる言葉にする（#大学生 #社会人1年目 #一人暮らし #20代 から1つ）' : ''}）、全体で100文字以内。`);
   // 2026-12-11〜 題名も説明文と同じく、毎回コードブロックで出させる（そのままコピーしてYouTubeに貼れるように）。
   L.push('   題名は毎回必ず、説明文と同じく、そのままコピーしてYouTubeの題名欄に貼れる形で出します：コードブロック1つに、ハッシュタグまで含めた題名の1行だけを入れます。「題名：」のような見出し・かぎかっこ・説明・別の案は、コードブロックの中に入れません。');
   L.push('3. 概要欄へ一度でコピーできる完成した説明文を1つ。題名とは別のコードブロック1つに、貼り付ける本文だけを入れます（見出しや説明はコードブロックの外へ）。動画の紹介・答えやすい問い・当事者本人が運営していること・星の海の案内を自然につなぎます。固定コメントは別に出しません。');
   L.push('   次の計測リンクを本文に1回、そのまま入れてください。URLやUTMのパラメータを変更せず、識別子の解説は貼り付け用の説明文に含めません。');
   L.push(url);
   L.push('4. 記録用の1行（下の形式）。___ のところだけを実際に作った内容で埋め、型番・テーマ・冒頭の掴み・形式・締めは、この行のまま変えないでください（こちらは、この1行をそのまま登録画面に貼ります）。「音」は「BGM＋効果音」「BGMのみ」「効果音のみ」のどれかで書き、「尺」は数字で書きます。');
-  L.push(`識別子: ${slug} ／ 型番: ${p.code} ／ テーマ: ${theme} ／ 冒頭の掴み: ${hook.name} ／ 音: ___ ／ 形式: ${plan.format} ／ 尺: ___（実測秒）／ 締め: ${p.ending.name} ／ 役割: ${role.role} ／ 今回変えたもの: ${plan.axis} ／ 制作手法: ${METHOD_TAGS[photo ? tool.method : 'other']} ／ メモ: ${plan.label}・題材「${p.topic.seed}」・切り口:${p.angle.name}・展開:${p.narr.name}・写るもの:${p.subj.name}・1枚目の形:${opener.name}・1枚目「___」・場面___・仮説___${photo ? (gemini ? '・素材:動画___' : '・素材:GIF___・写真___') : ''}${plan.example ? '・参考:'+plan.example.v.slug : ''}`);
+  L.push(`識別子: ${slug} ／ 型番: ${p.code} ／ テーマ: ${theme} ／ 冒頭の掴み: ${hook.name} ／ 音: ___ ／ 形式: ${plan.format} ／ 尺: ___（実測秒）／ 締め: ${p.ending.name} ／ 役割: ${role.role} ／ 今回変えたもの: ${plan.axis} ／ 制作手法: ${METHOD_TAGS[photo ? tool.method : 'other']} ／ メモ: ${plan.label}・題材「${p.topic.seed}」・切り口:${p.angle.name}・展開:${p.narr.name}・写るもの:${p.subj.name}・1枚目の形:${opener.name}・場面の世代:${stage.name}・1枚目「___」・場面___・仮説___${photo ? (gemini ? '・素材:動画___' : '・素材:GIF___・写真___') : ''}${plan.example ? '・参考:'+plan.example.v.slug : ''}`);
   L.push(photo
     ? `   「動画」タブの「記録用の1行から入力する」に貼ると、各欄に入ります。「映像の制作手法」は「${tool.label}」になります。YouTubeのURLと投稿日時を登録しないと、投稿後日数をそろえて比較できません。`
     : '   「動画」タブの「記録用の1行から入力する」に貼ると、各欄に入ります。「映像の制作手法」は「コードだけ（GIF・Seedanceなし）」になります。YouTubeのURLと投稿日時を登録しないと、投稿後日数をそろえて比較できません。');

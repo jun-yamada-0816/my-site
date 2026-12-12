@@ -878,7 +878,9 @@ test('by default the next video is built from photoreal ChatGPT material: two st
       /1コマ目から動きが始まり、コマごとに少しずつ進み、最後のコマで動きが終わる/,/同じ画のコマを続けないでください/,/■ 素材2・素材3：写真（静止画）/,/■ 素材4：アニメーションGIF（動画の最後の3〜4秒）/]) assert.match(block,rule);
     assert.doesNotMatch(block,/動くのは、ゆっくり変わるもの1つか2つだけ|カメラは動かさず固定。動くのは/); // the wording that produced barely moving pictures
     const subject=await a.page.evaluate(code=>decodePattern(code).subj,one.code);
-    assert.ok(block.includes('写るもの：'+subject.ask));
+    // A student/20s round (12-12〜) asks for someone who looks in their early twenties instead of an ageless adult.
+    const ask=one.stage==='学生・20代'?subject.ask.replace('年齢や性別を強く感じさせない大人','20代前半に見える人（性別は強く感じさせない）'):subject.ask;
+    assert.ok(block.includes('写るもの：'+ask));
     // The four pieces come back as one zip named after this video; ChatGPT must not redraw, shrink or fake them, and may hand them over one by one if it cannot zip.
     for(const rule of [/■ 渡し方（4つを1つのzipにまとめてください）/,/zipの名前は v004_sozai\.zip にしてください/,/素材1＝sozai1\.gif、素材2＝sozai2\.png、素材3＝sozai3\.png、素材4＝sozai4\.gif/,
       /作り直し・縮小・減色・コマの間引き・形式の変換はしないでください。GIFを静止画に変えないでください/,/中身を1行ずつ書いてください（ファイル名・縦横の大きさ・GIFはコマ数）/,
@@ -1492,14 +1494,14 @@ test('the first line asks "what happens next?": a question and a held-back resul
     assert.match(p1,/- 1枚目（0\.0〜約3秒）：上で決めた一言（1枚目の形：疑問形）と、その場面。答えはまだ見せません。\n- 2枚目：1枚目の問いに半分だけ答え、次の「どうなる？」を開きます。/);
     // Titles stay statements of the action (question titles fell to a median of 285 in 2026-09).
     assert.match(p1,/1枚目が疑問形の回でも、題名は疑問形にせず、1枚目の場面でしている行動を言い切ります（エレベーターの回は、1枚目が「次のエレベーターにするつもりだった。」、題名が「エレベーターの前で、半歩さがる。」）/);
-    assert.match(p1,/・1枚目の形:疑問形・1枚目「___」/);
+    assert.match(p1,/・1枚目の形:疑問形・場面の世代:学生・20代・1枚目「___」/);
     assert.match(await a.page.locator('#test-design').textContent(),/1枚目の形：疑問形。疑問形と結果を伏せた言い切りを交互に作り/);
     assert.equal(await a.page.evaluate(()=>readPromptHistory().recent.at(-1).opener),'疑問形');
     // The next generation switches to the held-back statement, then back.
     const p2=await build();
     assert.match(p2,/- 今回の1枚目の形：結果を伏せた言い切り。「？」は使いません。予定・決心・動き出す直前の状況だけを言い切り、そのあとどうしたか（結果）は言いません/);
     assert.match(p2,/例（このチャンネルの過去の1枚目。同じ言葉・同じ場面は使わない）：「次のエレベーターにするつもりだった。」/);
-    assert.match(p2,/・1枚目の形:結果を伏せた言い切り・1枚目「___」/);assert.doesNotMatch(p2,/今回の1枚目の形：疑問形/);
+    assert.match(p2,/・1枚目の形:結果を伏せた言い切り・場面の世代:学生・20代・1枚目「___」/);assert.doesNotMatch(p2,/今回の1枚目の形：疑問形/);
     assert.match(await build(),/今回の1枚目の形：疑問形/);
     // A bad value in the saved history is dropped, not trusted.
     assert.equal(await a.page.evaluate(()=>{const raw=JSON.parse(localStorage.getItem('sv-prompt-style-v4'));raw.recent.push({format:'x',brief:'y',opener:'<b>悪い値</b>'});localStorage.setItem('sv-prompt-style-v4',JSON.stringify(raw));promptHistoryMemory={rounds:{},recent:[]};return readPromptHistory().recent.at(-1).opener;}),'');
@@ -1521,5 +1523,77 @@ test('the first line asks "what happens next?": a question and a held-back resul
     const filled=await a.page.evaluate(()=>{const line=buildPrompt().text.split('\n').find(l=>l.startsWith('識別子: '));return line.replace('音: ___','音: BGMのみ').replace('尺: ___（実測秒）','尺: 18').replace('1枚目「___」','1枚目「次はどうなる？」');});
     assert.equal(await a.page.evaluate(line=>parseRecordLine(line)['メモ'].match(OPENER_TAG)?.[1],filled),'結果を伏せた言い切り');
     assert.deepEqual(a.writes,[]);assert.deepEqual(a.errors,[]);
+  }finally{await a.context.close();}
+});
+
+test('to reach younger viewers, two in three videos move the scene into student/20s life, the "what happens next?" first line stays, and the under-35 share is recorded and compared',async()=>{
+  const db=baselineFixture(),a=await open(db,{'sv-opening-v2':'photo'});
+  try {
+    await a.tab('advice');
+    const build=async()=>{await a.page.locator('#prompt-build').click();await a.page.waitForFunction(()=>!document.querySelector('#prompt-build').disabled);
+      return {p:await a.page.locator('#prompt-out').inputValue(),h:await a.page.evaluate(()=>readPromptHistory().recent.at(-1))};};
+    const runs=[];for(let i=0;i<6;i++) runs.push(await build());
+    // Two in three are student/20s; the first-line form keeps alternating, so the two never travel as a fixed pair.
+    assert.deepEqual(runs.map(r=>r.h.stage),['学生・20代','学生・20代','いつもの暮らし','学生・20代','学生・20代','いつもの暮らし']);
+    assert.deepEqual(runs.map(r=>r.h.opener),['疑問形','結果を伏せた言い切り','疑問形','結果を伏せた言い切り','疑問形','結果を伏せた言い切り']);
+    const pairs=new Set(runs.map(r=>r.h.stage+'×'+r.h.opener));assert.equal(pairs.size,4);
+    const young=runs[0].p,usual=runs[2].p;
+    // The student/20s round: the reason (dated, called a hypothesis), the placement rules, and the first-line form untouched.
+    assert.match(young,/- 場面の世代：学生・20代（下の「若い世代にも届ける」の章のとおり）\n\n## 若い世代にも届ける（今回の場面の世代：学生・20代）/);
+    assert.match(young,/2026-12-12時点で、このチャンネルを見ている人は、ほとんどが40歳以上です（運営者がYouTube Studioで確認）/);
+    assert.match(young,/学校・バイト先・就活・働きはじめ・一人暮らしを始めたばかり、の場面が1本もありませんでした.*40代以上に寄っているのではないか、と見ています（仮説）/);
+    assert.match(young,/学生・20代を3本に2本の割合で作り、35歳未満の視聴者の割合と再生がどう変わるかを確かめます。「このあと、どうなる？」の1枚目の形は、どちらの回でも同じです/);
+    assert.match(young,/35歳未満の視聴者の割合は、まだ記録がありません/);
+    assert.match(young,/題材の状況を、大学・専門学校の学生か、働きはじめて1〜3年目の20代の暮らしの中で起きる場面に置きかえます/);
+    assert.match(young,/駅前の通り（駅のホームや線路は写さない）/);assert.match(young,/和室・こたつ・ちゃぶ台・仏壇のような、年配の暮らしに見える物は主役にしません/);
+    assert.match(young,/若者言葉や流行語を無理に入れたり、若い人をからかったり、説教したりはしません/);
+    assert.match(young,/若い人が見ても、40代以上が見ても「これ、私だ」と思える、体がしてしまう行動にします/);
+    assert.match(young,/ハッシュタグは4個（#ショート と、テーマの言葉 #[^ ]+ を入れる。今回は、残りのうち1個を場面の世代が分かる言葉にする（#大学生 #社会人1年目 #一人暮らし #20代 から1つ））/);
+    assert.match(young,/- 今回の1枚目の形：疑問形/);assert.match(young,/## いちばん大事なこと：最初の一言（0〜3秒）\n見る人は最初の1〜2秒で、指を止めるか流すかを決めます。0\.0秒から画面にある1枚目の一言で、「このあと、どうなるの？」と思わせてください。/);
+    assert.ok(young.indexOf('## 若い世代にも届ける')<young.indexOf('## いちばん大事なこと'),'the scene is placed before the first line is chosen');
+    assert.match(young,/・場面の世代:学生・20代・1枚目「___」/);
+    // The material request carries the age through the people and things in the picture.
+    const block=young.slice(young.indexOf('```')+3,young.lastIndexOf('```'));
+    assert.match(block,/写る人と場所の世代：【20代前半の暮らしに見える場所と物/);
+    assert.doesNotMatch(block,/年齢や性別を強く感じさせない大人/);
+    // The ordinary round is the comparison: made as before, without the student/20s rules.
+    assert.match(usual,/## 若い世代にも届ける（今回の場面の世代：いつもの暮らし）/);assert.match(usual,/今回は「いつもの暮らし」です。比べるための回なので、世代を決めずに、これまでどおり題材のとおりの場面で作ります/);
+    assert.doesNotMatch(usual,/#大学生|写る人と場所の世代|題材の状況を、大学・専門学校の学生か/);assert.match(usual,/・場面の世代:いつもの暮らし・/);
+    assert.match(usual,/- 今回の1枚目の形：疑問形/);
+    // A code-only round has no people, so the age shows through place and things.
+    const code=await a.page.evaluate(()=>{const plan=experimentPlan('explore','code');plan.stage=LIFE_STAGES[0];return buildPrompt(plan).text;});
+    assert.match(code,/人は描かないので、世代は場所と物で見せます/);assert.doesNotMatch(code,/20代前半に見える人にします/);
+    // The under-35 share is typed in the video editor, kept as a mark in the note, and never shown inside the memo box.
+    const {id}=addExperiment(db,'写真1｜窓辺の自然光',6,{views:1200});tagMethod(db,id,'【制作手法:ChatGPT 実写】\n毎回ちがう型で作る・場面の世代:学生・20代');
+    await a.page.evaluate(()=>loadAll());
+    await a.page.evaluate(id=>openVideo(id),id);await a.page.locator('#video-modal summary').click();
+    assert.equal(await a.page.locator('#vm-young').inputValue(),'');
+    await a.page.locator('#vm-young').fill('150');await a.page.locator('#vm-save').click();
+    assert.match(await a.page.locator('#vm-msg').textContent(),/35歳未満の視聴者は、0〜100の数で入れてください/);
+    assert.equal(db.sv_videos.find(v=>v.id===id).note,'【制作手法:ChatGPT 実写】\n毎回ちがう型で作る・場面の世代:学生・20代');
+    await a.page.locator('#vm-young').fill('12.46');await a.page.locator('#vm-save').click();
+    await a.page.waitForFunction(()=>document.querySelector('#video-modal').classList.contains('hidden'));
+    assert.equal(db.sv_videos.find(v=>v.id===id).note,'【制作手法:ChatGPT 実写】\n【35歳未満:12.5%】毎回ちがう型で作る・場面の世代:学生・20代');
+    await a.page.waitForFunction(id=>youngShareOf(state.videos.find(v=>v.id===id))===12.5,id);
+    await a.page.evaluate(id=>openVideo(id),id);
+    assert.equal(await a.page.locator('#vm-young').inputValue(),'12.5');assert.equal(await a.page.locator('#vm-note').inputValue(),'毎回ちがう型で作る・場面の世代:学生・20代');
+    assert.equal(await a.page.locator('#vm-method').inputValue(),'photo');
+    assert.ok(await a.page.locator('#vm-young').isVisible(),'the edit section stays open between videos');
+    await a.page.locator('#vm-young').fill('');await a.page.locator('#vm-save').click();
+    await a.page.waitForFunction(()=>document.querySelector('#video-modal').classList.contains('hidden'));
+    assert.equal(db.sv_videos.find(v=>v.id===id).note,'【制作手法:ChatGPT 実写】\n毎回ちがう型で作る・場面の世代:学生・20代');
+    assert.equal(await a.page.evaluate(()=>youngShareOf({note:'【35歳未満:120%】'})),null);
+    // Recorded shares are compared by scene age, with the videos from before as the reference.
+    for(const [age,stage,share] of [[9,'学生・20代',20],[8,'学生・20代',30],[7,'いつもの暮らし',10],[10,null,5]]){
+      const x=addExperiment(db,'写真1｜窓辺の自然光',age);tagMethod(db,x.id,`【制作手法:ChatGPT 実写】\n【35歳未満:${share}%】${stage?'場面の世代:'+stage:'前の回'}`);
+    }
+    await a.page.evaluate(()=>loadAll());
+    const text=await a.page.evaluate(()=>youthText(youthComparison()));
+    assert.equal(text,'35歳未満の視聴者の割合（Studio の記録・動画別の中央値）：学生・20代の場面の回 25.0%（2本）／いつもの暮らしの回 10.0%（1本）／場面の世代を決める前の回 5.0%（1本）');
+    await a.tab('advice');
+    assert.ok((await a.page.locator('#test-design').textContent()).includes(text));
+    assert.match(await a.page.locator('#insight-groups').textContent(),/場面の世代/);
+    const p=await build();assert.ok(p.p.includes('- '+text));assert.match(p.p,/35歳未満の視聴者20\.0% ・ 場面の世代:学生・20代/);
+    assert.deepEqual(a.errors,[]);
   }finally{await a.context.close();}
 });
