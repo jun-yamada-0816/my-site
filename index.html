@@ -21,7 +21,7 @@
   <meta property="og:image:alt" content="三日月と星が浮かぶ夜の海のドット絵と、「星の海　眠れない夜に、ふらっと立ち寄れる場所。」の文字" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://hoshinoumi.org/assets/og-image.png" />
-  <meta name="theme-color" content="#0b1626" />
+  <meta name="theme-color" content="#a9dcfa" />
   <title>星の海</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +42,7 @@
   <link rel="stylesheet" href="tailwind.css" />
   <link rel="icon" type="image/svg+xml" href="assets/starlit-sea.svg" />
 </head>
-<body style="background:#08172a;" class="text-slate-800 font-sans antialiased">
+<body style="background:#e3f3fb;" class="text-slate-800 font-sans antialiased">
 
   <!-- スキップリンク（キーボード・スクリーンリーダー利用者向け） -->
   <a href="#hero"
@@ -107,7 +107,7 @@
           <p class="bottle-lead">この海には、だれかが流した小瓶が流れ着きます。<br>中には、短いことばがひとつ。拾うだけでも、あなたが流しても。</p>
           <!-- 波と星は retro.css の背景。月と小瓶だけをここに置く（画面が広くても大きさが変わらないように） -->
           <div class="bottle-shore" aria-hidden="true">
-            <svg class="bottle-moon" viewBox="0 0 20 20" focusable="false"><path d="M12 2a8 8 0 1 0 6.6 11.4A6.4 6.4 0 0 1 12 2z" fill="#e2ce91"/></svg>
+            <svg class="bottle-moon" viewBox="0 0 20 20" focusable="false"><path d="M12 2a8 8 0 1 0 6.6 11.4A6.4 6.4 0 0 1 12 2z" fill="#fff1a8"/></svg>
             <svg class="bottle-float" viewBox="-26 -16 52 32" focusable="false"><g transform="rotate(-22)">
               <rect x="-14" y="-6.5" width="25" height="13" rx="4.5" fill="#9ed9f4" fill-opacity=".2" stroke="#bfe6f7" stroke-width="1"/>
               <rect x="11" y="-3" width="7" height="6" fill="#9ed9f4" fill-opacity=".2" stroke="#bfe6f7" stroke-width="1"/>
@@ -2774,19 +2774,19 @@
 
     /* ── 星の灯り ── */
     const LIGHTS = {
-      tired:     { label: '少し疲れた', color: '#a5b8ce',
+      tired:     { label: '少し疲れた', color: '#a9bcd8',
                    text: '疲れた日は、ここで何もしなくて大丈夫です。流れ着いた小瓶をひとつ拾って、目を閉じるだけでも。',
                    links: [['#bottle', '流れ着いた小瓶を、ひとつひろう'], ['#coping', 'ゆっくり呼吸してみる']] },
-      lonely:    { label: 'さみしい', color: '#c2b3e6',
+      lonely:    { label: 'さみしい', color: '#c9b2f2',
                    text: 'この夜空のどこかに、同じ灯りがあります。話したくなったら、掲示板にひとことだけでも。',
                    links: [['#bottle', 'だれかが流した小瓶を、ひとつひろう'], ['#bulletin', '掲示板をのぞく']] },
-      sleepless: { label: '眠れない', color: '#9ed9f4',
+      sleepless: { label: '眠れない', color: '#7fd3f7',
                    text: '眠れない夜に、ここで少しだけ過ごしていってください。眠ろうとしなくても大丈夫です。',
                    links: [['#bottle', 'だれかが流した小瓶を、ひとつひろう'], ['#mikuji', '今夜の星みくじを引く']] },
-      wordless:  { label: '言葉にならない', color: '#e1e8ef',
+      wordless:  { label: '言葉にならない', color: '#ffffff',
                    text: '言葉にならないまま、ここにいていいです。',
                    links: [['#coping', 'ゆっくり呼吸してみる'], ['#support', '夜中でもつながる窓口を見る']] },
-      calm:      { label: '少しおだやか', color: '#e2ce91',
+      calm:      { label: '少しおだやか', color: '#ffd54f',
                    text: '少しおだやかな夜を、この灯りがだれかに分けてくれますように。',
                    links: [['#bottle', '今夜のだれかへ、小瓶をひとつ流す'], ['#bulletin', '掲示板に、ひとこと残す']] },
     };
@@ -2829,7 +2829,7 @@
       const parts = [];
       const far = seededRandom(7);     // いつも見えている、遠くの小さな星
       for (let i = 0; i < 28; i++) {
-        parts.push(`<circle cx="${(far() * 320).toFixed(1)}" cy="${(far() * 120).toFixed(1)}" r="${(0.4 + far() * 0.5).toFixed(2)}" fill="#8ca6c1" opacity="0.35"/>`);
+        parts.push(`<circle cx="${(far() * 320).toFixed(1)}" cy="${(far() * 120).toFixed(1)}" r="${(0.4 + far() * 0.5).toFixed(2)}" fill="#ffffff" opacity="0.55"/>`);
       }
       const moods = [];
       if (lightsSummary) for (const mood of Object.keys(LIGHTS)) for (let k = 0; k < lightsSummary.by_mood[mood]; k++) moods.push(mood);
