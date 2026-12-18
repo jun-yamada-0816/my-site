@@ -1,0 +1,195 @@
+/* 星の海 管理者ページの見た目（2026-12-18）
+   トップページ（retro.css）と同じ「明るいパソコン通信」の配色を、管理者ページにも重ねる。
+   各ページの <style> のあとに読み込み、色と枠だけを上書きする（配置や機能には触れない）。
+   使っているページ：usage.html・shorts.html・it-news.html・niigata-cafes-list.html */
+:root {
+  color-scheme: light;
+  /* 各ページで使っている名前の中身を、トップページの色に入れ替える */
+  --sumi: #23304a;
+  --usuzumi: #4c5c78;
+  --ai: #1d5aa8;
+  --asagi: #0c7168;
+  --fuji: #6447a8;
+  --shu: #bb3f25;
+  --yamabuki: #a4560a;
+  --washi: #fffef8;
+  --kinari: #e3f3fb;
+  --keisen: #a9c0d4;
+  --ink: #23304a;
+  --muted: #4c5c78;
+  --dim: #5f6f8a;
+  --line: #a9c0d4;
+  --glass: #fffef8;
+  --accent: #1d5aa8;
+  --accent2: #6447a8;
+  --good: #0c7168;
+  --warn: #a4560a;
+  /* カフェ一覧 */
+  --accent-light: #e6f1fb;
+  --bg: #e3f3fb;
+  --card-bg: #fffef8;
+  --border: #a9c0d4;
+  --text: #23304a;
+  /* 利用状況のグラフ */
+  --series: #2b6ca3;
+  --series-on: #1d5aa8;
+  --series-track: #d6e6f3;
+  --grid: #d3e2ee;
+  /* この見た目だけで使う */
+  --retro-frame: #5b7fa6;
+  --retro-drop: #b9d6e8;
+  --retro-title: linear-gradient(90deg, #1d5aa8, #3d8ed8);
+}
+
+/* 昼の空の壁紙：白い点と、ときどき黄色い星。パソコン通信の方眼もうっすら */
+html,
+body {
+  background-color: #e3f3fb !important;
+  background-image:
+    radial-gradient(circle at 20px 32px, #ffffff 0 1.6px, transparent 2px),
+    radial-gradient(circle at 92px 122px, #f4c84a 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 159px 60px, #9fd0ec 0 1.2px, transparent 1.6px),
+    linear-gradient(#cfe7f466 1px, transparent 1px),
+    linear-gradient(90deg, #cfe7f466 1px, transparent 1px) !important;
+  background-size: 211px 197px, 263px 251px, 307px 283px, 24px 24px, 24px 24px !important;
+  background-attachment: scroll !important;
+}
+
+/* 上の帯は、昔のウィンドウのタイトルバーに */
+.site-bar {
+  background: var(--retro-title) !important;
+  color: #ffffff;
+  border-bottom: 1px solid #1b4a86 !important;
+  box-shadow: 0 2px 0 var(--retro-drop) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.site-bar a.home {
+  color: #ffffff !important;
+}
+.site-bar .here {
+  color: #e3effc !important;
+  font-family: monospace;
+}
+.site-bar .here::after {
+  content: "_";
+  margin-left: 2px;
+  animation: admin-cursor 1.1s steps(1) infinite;
+}
+@keyframes admin-cursor {
+  50% { opacity: 0; }
+}
+.site-bar .sep {
+  background: #ffffff88 !important;
+}
+.site-bar a:focus-visible {
+  outline-color: #ffe27a;
+}
+
+/* カフェ一覧の上の欄（検索とタブ）は、クリーム色の窓に */
+body > header {
+  background: var(--washi) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--retro-frame);
+  box-shadow: 0 3px 0 var(--retro-drop) !important;
+}
+body > header h1 {
+  color: #1c3f7a;
+}
+
+/* 窓（カード）：クリーム色、くっきりした枠と影 */
+.glass,
+.card,
+.message,
+.tile {
+  background: var(--washi) !important;
+  border: 1px solid var(--retro-frame) !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 var(--retro-drop) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.glass .glass,
+.card .tile {
+  box-shadow: none !important;
+  border-color: var(--keisen) !important;
+}
+
+/* ボタン：立体の枠 */
+.btn,
+.reload,
+.tab,
+.periods .period {
+  background: #eef2f6 !important;
+  color: #1c3157 !important;
+  border: 1px solid #6b7f96 !important;
+  border-radius: 0 !important;
+  box-shadow: inset 1px 1px #ffffff, inset -2px -2px #8fa3b8 !important;
+}
+.btn:hover,
+.reload:hover,
+.tab:hover {
+  background: #fff6cc !important;
+}
+.btn-main,
+.tab.on,
+.tab[aria-current="page"],
+.tab.active,
+.periods .period[aria-pressed="true"] {
+  background: #1d5aa8 !important;
+  color: #ffffff !important;
+  border-color: #163f78 !important;
+  box-shadow: inset 1px 1px #5b8fd6, inset -2px -2px #123a6e !important;
+}
+.btn-main:hover {
+  background: #2a6bc0 !important;
+}
+.periods {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* 入力欄：白く、少しへこんだ枠 */
+.fld,
+.search-box,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  background: #ffffff !important;
+  color: #1b2741 !important;
+  border: 1px solid #7d93ab !important;
+  border-radius: 0 !important;
+  box-shadow: inset 1px 1px #c3d0dc;
+}
+.fld:focus,
+.search-box:focus {
+  border-color: #1d5aa8 !important;
+  box-shadow: 0 0 0 3px #1d5aa833 !important;
+}
+.fld::placeholder,
+.search-box::placeholder {
+  color: #6b7a90 !important;
+}
+option {
+  background: #ffffff;
+}
+
+/* 見出しの番号は、トップページと同じ青い札に */
+.sec-head .no {
+  font-family: monospace !important;
+  color: #ffffff !important;
+  background: #1d5aa8;
+  padding: 1px 6px;
+  letter-spacing: 0.08em !important;
+}
+.sec-head .rule {
+  height: 0 !important;
+  background: none !important;
+  border-top: 1px dashed #8fa9c4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-bar .here::after {
+    animation: none;
+  }
+}
