@@ -14,12 +14,12 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        /* 星空の背景でも読める、水色・藤色・浅葱のアクセント。 */
+        /* 明るい背景でも読める、青・藍・藤色・浅葱のアクセント（2026-12 に明るい見た目へ）。 */
         aurora: {
-          blue:   '#9ed9f4',
-          indigo: '#a6bde2',
-          violet: '#c2b3e6',
-          teal:   '#a0d4ce',
+          blue:   '#1a5cb8',
+          indigo: '#3f5ea8',
+          violet: '#6447a8',
+          teal:   '#0c7168',
         },
         sumi:   '#2b2f33',
         kinari: '#f6f3ec',

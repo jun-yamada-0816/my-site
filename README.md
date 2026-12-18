@@ -3,6 +3,8 @@
 1995年頃の個人ホームページをイメージした、静的HTMLとSupabaseのサイトです。
 トップページは `index.html`、共通のレトロな見た目は `retro.css`、海のドット絵は `assets/starlit-sea.svg` にあります。
 
+2026-12-18 に、見た目を夜の暗い色から「明け方の空」の明るい色に変えました（パソコン通信・1995年ごろの雰囲気はそのまま）。色は `retro.css` の先頭の `:root` と、Tailwind の `aurora` 色（`tools/tailwind/tailwind.config.js`、変えたら `npm run build`）にあります。星の灯りの色は `index.html` の `LIGHTS` と `retro.css` の `.light-dot` の2か所でそろえています。SNS用の画像 `assets/og-image.png` は夜の絵のままです。
+
 公開URLは https://hoshinoumi.org/ です。
 
 ## 公開サイトに載せないファイル
