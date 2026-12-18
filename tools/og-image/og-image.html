@@ -10,40 +10,45 @@
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 1200px; height: 630px; overflow: hidden; }
   body {
-    background: #08172a;
-    color: #e1e8ef;
+    background: #e3f3fb;
+    color: #23304a;
     font-family: "Zen Kaku Gothic New", sans-serif;
     position: relative;
   }
-  /* 星（サイトの背景と同じ、細かい点） */
-  .stars { position: absolute; inset: 0; }
-  .stars i { position: absolute; width: 2px; height: 2px; background: #859db9; }
-  .stars i.big { width: 3px; height: 3px; background: #ddd6b1; }
+  /* サイトの背景と同じ、空色の方眼と白・黄色の小さな星 */
+  .stars {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(#cfe7f4aa 1px, transparent 1px), linear-gradient(90deg, #cfe7f4aa 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .stars i { position: absolute; width: 3px; height: 3px; background: #ffffff; }
+  .stars i.big { width: 4px; height: 4px; background: #f4c84a; }
   .frame {
     position: absolute; left: 60px; top: 55px; width: 1080px; height: 520px;
-    border: 1px solid #5a7491; background: #0e1c31;
-    box-shadow: 10px 10px #03091588;
+    border: 2px solid #5b7fa6; background: #fffef8;
+    box-shadow: 10px 10px #b9d6e8;
     display: grid; grid-template-rows: 40px 1fr;
   }
   .bar {
-    background: #243c57; color: #d1e3f2; display: flex; align-items: center;
+    background: linear-gradient(90deg, #1d5aa8, #3d8ed8); color: #ffffff; display: flex; align-items: center;
     justify-content: space-between; padding: 0 16px;
     font: 15px/1 monospace; letter-spacing: .08em;
   }
   .body { display: grid; grid-template-columns: 400px 1fr; gap: 56px; padding: 40px 56px 40px 40px; align-items: center; }
-  .art { border: 1px solid #5a7491; padding: 10px; background: #0b142c; }
+  .art { border: 2px solid #5b7fa6; padding: 10px; background: #eef6fc; }
   .art img { display: block; width: 378px; height: 378px; image-rendering: pixelated; }
-  .eyebrow { font: 16px/1 monospace; color: #e2ce91; letter-spacing: .22em; }
+  .eyebrow { font: 16px/1 monospace; color: #a4560a; letter-spacing: .22em; }
   h1 {
     font-family: "Shippori Mincho B1", serif; font-weight: 600;
     font-size: 104px; line-height: 1.15; letter-spacing: .14em; margin: 22px 0 18px;
-    color: #f4efe0; text-shadow: 0 0 24px #9ed9f433;
+    color: #1c3f7a; text-shadow: 3px 3px 0 #ffffff, 6px 6px 0 #9cc9ec;
   }
-  .tagline { font-size: 26px; color: #cfdde9; letter-spacing: .02em; white-space: nowrap; }
-  .lead { font-size: 21px; color: #a5b8ce; margin-top: 18px; line-height: 1.7; }
+  .tagline { font-size: 26px; color: #23304a; letter-spacing: .02em; white-space: nowrap; }
+  .lead { font-size: 21px; color: #4c5c78; margin-top: 18px; line-height: 1.7; }
   .url {
-    margin-top: 30px; display: inline-block; font: 19px/1 monospace; color: #9ed9f4;
-    border: 1px solid #526e88; padding: 10px 14px; background: #0a1528;
+    margin-top: 30px; display: inline-block; font: 19px/1 monospace; color: #1a5cb8;
+    border: 1px solid #6b7f96; padding: 10px 14px; background: #eef2f6;
+    box-shadow: inset 1px 1px #ffffff, inset -2px -2px #8fa3b8;
   }
 </style>
 </head>
