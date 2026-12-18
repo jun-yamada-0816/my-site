@@ -5,6 +5,8 @@
 
 2026-12-18 に、見た目を夜の暗い色から「明け方の空」の明るい色に変えました（パソコン通信・1995年ごろの雰囲気はそのまま）。色は `retro.css` の先頭の `:root` と、Tailwind の `aurora` 色（`tools/tailwind/tailwind.config.js`、変えたら `npm run build`）にあります。星の灯りの色は `index.html` の `LIGHTS` と `retro.css` の `.light-dot` の2か所でそろえています。SNS用の画像 `assets/og-image.png`（元は `tools/og-image/og-image.html`）も同じ明るい配色です。
 
+管理者ページ（`usage.html`・`shorts.html`・`it-news.html`・`niigata-cafes-list.html`）も、共通の `admin-retro.css` を各ページの `<style>` のあとに読み込んで、同じ明るい配色にしています（色と枠だけを上書きし、配置や機能は各ページのまま）。色を変えるときは `admin-retro.css` の `:root` を直してください。
+
 公開URLは https://hoshinoumi.org/ です。
 
 ## 公開サイトに載せないファイル
